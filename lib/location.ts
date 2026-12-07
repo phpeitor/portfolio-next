@@ -7,10 +7,14 @@
 //
 //   1. Production on Vercel → free geo headers present on every request
 //      (x-vercel-ip-city / -latitude / -longitude / -timezone / -country).
-//   2. Local dev (no Vercel headers) → a free, no-key IP lookup (ipapi.co),
-//      which geolocates the dev machine's own public IP — i.e. you.
+//   2. Self-hosted behind a reverse proxy (no Vercel headers) → the visitor's
+//      IP, as forwarded by the proxy, looked up on ipapi.co (free, no key).
+//      Each IP is cached for a day and the call is capped at 1.5s. In local
+//      dev there is no public visitor IP, so it geolocates the dev machine.
 //   3. Both unavailable → a hard-coded fallback (Lima, PE).
 // ─────────────────────────────────────────────────────────────────────────
+import { isIP } from "node:net"
+
 import { headers } from "next/headers"
 
 export type GeoLocation = {
@@ -33,6 +37,27 @@ const FALLBACK: GeoLocation = {
   timezone: "America/Lima",
 }
 
+const LOOKUP_REVALIDATE_SECONDS = 60 * 60 * 24
+const LOOKUP_TIMEOUT_MS = 1500
+
+const PRIVATE_IP =
+  /^(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd]|fe80:)/i
+
+// The visitor's public IP as reported by the reverse proxy. `x-real-ip` is
+// set by the proxy itself; the first `x-forwarded-for` entry is the fallback.
+// Returns null for missing, malformed, or private/loopback addresses.
+function getVisitorIp(h: Headers): string | null {
+  const ip = (
+    h.get("x-real-ip") ??
+    h.get("x-forwarded-for")?.split(",")[0] ??
+    ""
+  )
+    .trim()
+    .replace(/^::ffff:/i, "")
+  if (!isIP(ip) || PRIVATE_IP.test(ip)) return null
+  return ip
+}
+
 export async function getLocation(): Promise<GeoLocation> {
   // ── Tier 1: Vercel injects these headers on every production request. ──
   const h = await headers()
@@ -51,9 +76,18 @@ export async function getLocation(): Promise<GeoLocation> {
     }
   }
 
-  // ── Tier 2: local dev — look up our own public IP (no API key needed). ──
+  // ── Tier 2: look up the visitor's IP (or our own, in local dev). ──
   try {
-    const res = await fetch("https://ipapi.co/json/", { cache: "no-store" })
+    const ip = getVisitorIp(h)
+    const res = await fetch(
+      ip ? `https://ipapi.co/${ip}/json/` : "https://ipapi.co/json/",
+      {
+        // ipapi.co answers 429 to Node's default user agent, so name one.
+        headers: { "User-Agent": "portfolio-locator/1.0" },
+        next: { revalidate: LOOKUP_REVALIDATE_SECONDS },
+        signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
+      }
+    )
     if (res.ok) {
       const d = (await res.json()) as {
         city?: string

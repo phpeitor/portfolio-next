@@ -37,6 +37,9 @@ export function SiteFooter(): React.ReactElement {
                   <li key={label}>
                     <Link
                       href={href}
+                      {...(href.startsWith("http")
+                        ? { target: "_blank", rel: "noopener noreferrer" }
+                        : {})}
                       className="text-sm text-body transition-colors hover:text-ink"
                     >
                       {t(label)}

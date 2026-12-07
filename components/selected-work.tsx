@@ -150,20 +150,22 @@ function ProjectCard({
             </div>
 
             <div className="mt-auto flex items-center justify-between gap-3 border-t border-hairline-soft pt-5">
-              <Link
-                href={project.href}
-                tabIndex={isActive ? undefined : -1}
-                className="group/link inline-flex items-center gap-2 border-b border-transparent pb-0.5 text-sm font-medium text-ink transition-[gap,border-color] hover:gap-3 hover:border-ink"
-              >
-                {t("View case study")}
-                <ArrowUpRightIcon
-                  size={14}
-                  weight="bold"
-                  className="transition-transform group-hover/link:translate-x-0.5"
-                />
-              </Link>
+              {project.href && (
+                <Link
+                  href={project.href}
+                  tabIndex={isActive ? undefined : -1}
+                  className="group/link inline-flex items-center gap-2 border-b border-transparent pb-0.5 text-sm font-medium text-ink transition-[gap,border-color] hover:gap-3 hover:border-ink"
+                >
+                  {t("View case study")}
+                  <ArrowUpRightIcon
+                    size={14}
+                    weight="bold"
+                    className="transition-transform group-hover/link:translate-x-0.5"
+                  />
+                </Link>
+              )}
 
-              <span className="font-mono text-[11px] tracking-[0.08em] text-muted-ink">
+              <span className="ml-auto font-mono text-[11px] tracking-[0.08em] text-muted-ink">
                 {t(project.status)}
               </span>
             </div>

@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import type { Metadata } from "next"
 
 import { Approach } from "@/components/approach"
@@ -7,6 +8,7 @@ import { Hero } from "@/components/hero"
 import { PracticeStrip } from "@/components/practice-strip"
 import { SelectedWork } from "@/components/selected-work"
 import { Stack } from "@/components/stack"
+import { LiveLocator } from "@/components/widgets/live-locator"
 import { getLocation } from "@/lib/location"
 import { getWeather } from "@/lib/weather"
 import { getModelRankings } from "@/lib/model-rankings"
@@ -30,9 +32,9 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/og.png",
-        width: 1665,
-        height: 983,
+        url: "/og.jpg",
+        width: 1200,
+        height: 708,
         alt: title,
       },
     ],
@@ -41,21 +43,34 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title,
     description,
-    creator: "@amvsofttech",
-    images: ["/og.png"],
+    creator: "@amvsoftech",
+    images: ["/og.jpg"],
   },
 }
 
-export default async function Page(): Promise<React.ReactElement> {
-  // Resolve the visitor's location, then their weather — both server-side, so
-  // the hero receives ready-to-render, serializable props (no client fetching).
+// Resolves the visitor's location, then their weather — both server-side.
+// Rendered inside <Suspense> so these per-request lookups stream in after the
+// page shell instead of holding back the first byte.
+async function HeroLocator(): Promise<React.ReactElement> {
   const location = await getLocation()
   const weather = await getWeather(location)
+  return <LiveLocator location={location} weather={weather} />
+}
+
+export default async function Page(): Promise<React.ReactElement> {
+  // Served from the Data Cache (1h), so this doesn't block on the network.
   const modelRankings = await getModelRankings()
 
   return (
     <main className="relative">
-      <Hero location={location} weather={weather} modelRankings={modelRankings} />
+      <Hero
+        locator={
+          <Suspense fallback={null}>
+            <HeroLocator />
+          </Suspense>
+        }
+        modelRankings={modelRankings}
+      />
       <PracticeStrip />
       <SelectedWork />
       <Capabilities />

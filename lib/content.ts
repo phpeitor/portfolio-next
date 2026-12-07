@@ -10,6 +10,14 @@
  * Each export is consumed by the component named in its comment.
  */
 
+// --- Site identity --------------------------------------------------------
+// app/layout.tsx — base for canonical + Open Graph URLs. Override per
+// environment with NEXT_PUBLIC_SITE_URL.
+export const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://amvsoft.metadatape.com"
+
+export const CONTACT_EMAIL = "admin@metadatape.com"
+
 // --- Site header ----------------------------------------------------------
 // components/site-header.tsx — primary + mobile nav.
 export const NAV_LINKS = [
@@ -39,7 +47,8 @@ export type Project = {
   year: string
   status: string
   tags: readonly string[]
-  href: string
+  /** Case study / live URL. Omit until one exists — the card hides the link. */
+  href?: string
   image: string
   imageAlt: string
 }
@@ -52,11 +61,10 @@ export const PROJECTS: readonly Project[] = [
       "Digital platform specializing in data management, exploration, and visualization, designed to transform complex information into structured datasets, interactive dashboards, and decision-oriented analysis tools.",
     year: "2026",
     status: "Live · v1.2",
-    tags: ["AI SaaS", "charter workflows", "API", "B2B"],
-    href: "#",
+    tags: ["Data platform", "Dashboards", "API", "B2B"],
     image: "/assets/projects/dataset-report.png?v=2",
     imageAlt:
-      "Digital platform UI showing a dataset dashboard with a table of structured records, a chart, and a map view of geospatial data.",
+      "Dataset Report UI showing a \"Create a new chart\" screen: a dataset picker, a list of chart categories, and a gallery of chart types.",
   },
   {
     index: "02",
@@ -65,11 +73,10 @@ export const PROJECTS: readonly Project[] = [
       "A web platform specialized in the management and automation of commercial quotes, designed to simplify cost and sales price calculations. Its flexible architecture integrates tools for managing products, commercial recipes, freight, factors, margins, and exchange rates.",
     year: "2025",
     status: "Live",
-    tags: ["Web Platform", "Product UX", "Comercial", "Teams"],
-    href: "#",
+    tags: ["Web Platform", "Product UX", "Commercial", "Teams"],
     image: "/assets/projects/cotix360.png?v=2",
     imageAlt:
-      "Web platform UI showing a headshot generation workflow with a model training panel, image editing tools, and a credits balance.",
+      "Cotix360 UI showing a commercial recipe with its item table, cost totals, and a sidebar for quotes, recipes, and templates.",
   },
   {
     index: "03",
@@ -78,11 +85,10 @@ export const PROJECTS: readonly Project[] = [
       "Its flexible architecture combines a responsive interface with reusable components, dynamic data visualization, and a user experience optimized for handling large volumes of data.",
     year: "2024",
     status: "Private",
-    tags: ["Automation", "Agents", "Workflows", "Infra"],
-    href: "#",
+    tags: ["Dashboards", "Data viz", "Components", "Admin UI"],
     image: "/assets/projects/xintra-elephpant.png?v=2",
     imageAlt:
-      "Web platform UI showing an agent workflow with a queue of tasks, a task detail panel, and a chart of system metrics.",
+      "Xintra dashboard UI showing sales KPIs, order statistics, top-selling categories, and recent activity panels.",
   },
   {
     index: "04",
@@ -91,8 +97,7 @@ export const PROJECTS: readonly Project[] = [
       "A clean, vertically menued multi-vendor e-commerce platform, perfect for your online business. Marketo's design maximizes available space in an elegant and user-friendly way to showcase a wide range of products in various formats.",
     year: "2024",
     status: "Live",
-    tags: ["Bagisto", "Ecommerce", "Review UX", "Pipelines"],
-    href: "#",
+    tags: ["Bagisto", "Ecommerce", "Multi-vendor", "Storefront"],
     image: "/assets/projects/marketo-ecommerce.png?v=2",
     imageAlt:
       "E-commerce platform UI showing a product listing with a vertical menu, product cards, and a product detail panel with images, description, and reviews.",
@@ -104,11 +109,10 @@ export const PROJECTS: readonly Project[] = [
       "A digital solution specialized in professional photography, designed to create high-impact visual experiences and manage portfolios, galleries, and content delivery from a single environment.",
     year: "2023",
     status: "Live",
-    tags: ["Labeling", "Collaboration", "Photography", "Tooling"],
-    href: "#",
+    tags: ["Photography", "Galleries", "Portfolios", "Delivery"],
     image: "/assets/projects/pixitor-media.png?v=2",
     imageAlt:
-      "Web platform UI showing a data labeling workflow with a queue of images, a labeling panel, and a chart of labeling metrics.",
+      "Pixitor UI showing a client photo gallery with six photos in a grid and download controls.",
   },
 ]
 
@@ -237,6 +241,9 @@ export const ABOUT_META = [
 
 // --- Site footer ----------------------------------------------------------
 // components/site-footer.tsx — link columns. Each link is [label, href].
+// WhatsApp for "Start a conversation" / "Start a project".
+export const WHATSAPP_URL = "https://wa.me/51942890820"
+
 export const FOOTER_COLUMNS = [
   {
     title: "Site",
@@ -251,8 +258,8 @@ export const FOOTER_COLUMNS = [
   {
     title: "Contact",
     links: [
-      ["amvsoft.tech", "mailto:admin@metadatape.com"],
-      ["Start a project", "#contact"],
+      ["amvsoft.tech", `mailto:${CONTACT_EMAIL}`],
+      ["Start a project", WHATSAPP_URL],
     ],
   },
   {

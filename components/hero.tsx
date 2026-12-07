@@ -11,10 +11,7 @@ import {
   DayNightSwitch,
   type DayNightMode,
 } from "@/components/widgets/day-night-switch"
-import { LiveLocator } from "@/components/widgets/live-locator"
 import { cn } from "@/lib/utils"
-import type { GeoLocation } from "@/lib/location"
-import type { Weather } from "@/lib/weather"
 import { TokenUsage as HeroWidget } from "@/components/widgets/token-usage"
 import { useLanguage } from "@/components/language-provider"
 import type { ModelRankings } from "@/lib/model-rankings"
@@ -45,16 +42,13 @@ const CONTENT_FRAME = "mx-auto w-full max-w-[1480px] px-6 sm:px-10 lg:px-14"
 const REVEAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
 type HeroProps = {
-  /** Visitor location resolved on the server (lib/location.ts). */
-  location: GeoLocation
-  /** Weather snapshot fetched on the server and passed to the locator strip. */
-  weather: Weather | null
+  /** Locator strip (city · time · weather), streamed in from the server. */
+  locator: React.ReactNode
   modelRankings: ModelRankings | null
 }
 
 export function Hero({
-  location,
-  weather,
+  locator,
   modelRankings,
 }: HeroProps): React.ReactElement {
   const { t } = useLanguage()
@@ -65,15 +59,23 @@ export function Hero({
   // agree, then snaps to the visitor's real time-of-day on mount. Flipping the
   // switch (onChange={setMode}) just overwrites it.
   const [mode, setMode] = React.useState<DayNightMode>("day")
+  // The <video> only mounts once the real mode is known, so a night-time
+  // visitor never starts downloading the day clip first. Skipped entirely for
+  // visitors who asked their browser to save data.
+  const [videoAllowed, setVideoAllowed] = React.useState(false)
   React.useEffect(() => {
     // One-time, post-mount sync to the visitor's real time-of-day. It can't run
     // on the server (there's no "visitor clock" there), so this single update is
     // intentional — we knowingly opt out of the "no setState in an effect" rule.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMode(getClockMode())
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection
+    setVideoAllowed(!connection?.saveData)
   }, [])
   const prefersReducedMotion = useReducedMotion()
-  const shouldRenderVideo = !prefersReducedMotion
+  const shouldRenderVideo = videoAllowed && !prefersReducedMotion
 
   const { poster: posterSrc, video: videoSrc } = MEDIA[mode]
 
@@ -210,7 +212,9 @@ export function Hero({
                 {...reveal(0.38)}
                 className="mt-6 max-w-[560px] text-[15px] leading-[1.6] text-overlay-cream/80 sm:text-base"
               >
-                {t("I'm phpeitor, a full-stack engineer designing and shipping AI-native products from the inference layer to the last interaction.")}
+                {t(
+                  "I'm phpeitor, a full-stack engineer designing and shipping AI-native products from the inference layer to the last interaction."
+                )}
               </motion.p>
 
               <motion.div
@@ -260,6 +264,18 @@ export function Hero({
           </div>
         </motion.div>
 
+        {/* Same widget below lg: starts as the compact pill so it doesn't
+            cover the headline; tapping it opens the full card in place. Sits
+            above the stacked availability + locator strip. */}
+        <motion.div
+          {...reveal(0.6)}
+          className="pointer-events-none absolute inset-x-6 bottom-[7.5rem] z-20 flex items-end justify-end sm:inset-x-10 sm:bottom-24 lg:hidden"
+        >
+          <div className="pointer-events-auto">
+            <HeroWidget rankings={modelRankings} defaultCollapsed />
+          </div>
+        </motion.div>
+
         {/* Bottom strip: availability pill (left) + scroll cue + locator (right) */}
         {/* const CONTENT_FRAME = "mx-auto w-full max-w-[1480px] px-6 sm:px-10 lg:px-14" */}
         <div className="shrink-0 pb-7 sm:pb-9">
@@ -291,7 +307,7 @@ export function Hero({
                 <span className="caption-uppercase">{t("Scroll")}</span>
                 <span aria-hidden className="h-px w-10 bg-overlay-cream/25" />
               </span>
-              <LiveLocator location={location} weather={weather} />
+              {locator}
             </motion.div>
           </div>
         </div>

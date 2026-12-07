@@ -277,3 +277,43 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* About: "system" / "surface" glow with the same fire as the plume photo. */
+@keyframes ember-text {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: -100% 50%;
+  }
+}
+
+.text-ember {
+  background-image: linear-gradient(
+    100deg,
+    var(--ink) 0%,
+    var(--ink) 30%,
+    #b4480c 42%,
+    #ea8a2a 50%,
+    #f2b552 54%,
+    #b4480c 62%,
+    var(--ink) 74%,
+    var(--ink) 100%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: ember-text 5.5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+.text-ember-delay {
+  animation-delay: 0.6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-ember {
+    animation: none;
+    background-position: 50% 50%;
+  }
+}

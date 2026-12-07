@@ -26,7 +26,10 @@ export async function getWeather(
   url.searchParams.set("timezone", location.timezone)
 
   try {
-    const res = await fetch(url, { next: { revalidate: REVALIDATE_SECONDS } })
+    const res = await fetch(url, {
+      next: { revalidate: REVALIDATE_SECONDS },
+      signal: AbortSignal.timeout(2000),
+    })
     if (!res.ok) return null
 
     const data = (await res.json()) as {
