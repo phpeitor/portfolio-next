@@ -5,15 +5,16 @@ import "./globals.css"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { LanguageProvider } from "@/components/language-provider"
+import { SITE_URL } from "@/lib/content"
 import { cn } from "@/lib/utils"
 
 const fontSans = Geist({ subsets: ["latin"], variable: "--font-sans" })
 const fontMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" })
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.instagram.com/amvsoft.tech"),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Metadatape · Full-stack engineer, AI-first",
+    default: "amvsoft.tech · Full-stack engineer, AI-first",
     template: "%s · amvsoft.tech",
   },
   description:

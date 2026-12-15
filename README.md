@@ -1,6 +1,6 @@
 # Portfolio Next 🔌
 
-[![forthebadge](https://forthebadge.com/badges/made-with-next-13.svg)](https://forthebadge.com)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=nextdotjs)](https://nextjs.org)
 [![forthebadge](https://forthebadge.com/badges/built-with-love.svg)](https://www.linkedin.com/in/drphp/)
 
 <a href="https://amvsoft.metadatape.com/assets/hero-night-video.mp4">
@@ -107,8 +107,9 @@ bun dev              # http://localhost:3000
 | Variable | Obligatoria | Uso |
 | --- | --- | --- |
 | `OPENROUTER_API_KEY` | No | Activa el widget de ranking de modelos. Solo se lee en el servidor. |
+| `NEXT_PUBLIC_SITE_URL` | No | Origen público del sitio para el canonical y las URLs de Open Graph. Por defecto `https://amvsoft.metadatape.com`. |
 
-Guárdala en `.env.local`. No uses el prefijo `NEXT_PUBLIC_`: expondría la clave en el bundle del navegador.
+Guárdalas en `.env.local`. A `OPENROUTER_API_KEY` no le pongas el prefijo `NEXT_PUBLIC_`: expondría la clave en el bundle del navegador.
 
 ## Comandos
 

@@ -26,9 +26,15 @@ const VENDOR_NAMES: Record<string, string> = {
   openai: "OpenAI",
   google: "Google",
   meta: "Meta",
+  "meta-llama": "Meta",
   mistralai: "Mistral",
   xai: "xAI",
+  "x-ai": "xAI",
   deepseek: "DeepSeek",
+  qwen: "Qwen",
+  moonshotai: "Moonshot",
+  "z-ai": "Z.ai",
+  minimax: "MiniMax",
 }
 
 function getModelName(permaslug: string): string {
@@ -49,6 +55,7 @@ export async function getModelRankings(): Promise<ModelRankings | null> {
     const response = await fetch(RANKINGS_URL, {
       headers: { Authorization: `Bearer ${apiKey}` },
       next: { revalidate: REVALIDATE_SECONDS },
+      signal: AbortSignal.timeout(3000),
     })
 
     if (!response.ok) return null

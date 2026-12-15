@@ -155,4 +155,11 @@ export const DE: Record<string, string> = {
   "Server & data": "Server & Daten",
   "AI & workflows": "KI & Workflows",
   "Infra": "Infrastruktur",
+  "Workflow": "Workflow",
+  "New resource": "Neue Ressource",
+  "Production API": "API in Produktion",
+  "API layer": "API-Schicht",
+  "Data & domain": "Daten & Domäne",
+  "Auth & async": "Auth & Queues",
+  "Delivery": "Auslieferung",
 }

@@ -5,12 +5,14 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/rea
 import {
   AppWindowIcon,
   ArrowCounterClockwiseIcon,
+  BracketsCurlyIcon,
   CheckIcon,
   CubeIcon,
   DatabaseIcon,
   FlowArrowIcon,
   LightningIcon,
   RocketLaunchIcon,
+  ShieldCheckIcon,
   SparkleIcon,
   type Icon,
 } from "@phosphor-icons/react"
@@ -18,7 +20,7 @@ import {
 import { Reveal, RevealGroup } from "@/components/reveal"
 import { SectionHead, SectionShell } from "@/components/section-shell"
 import { useLanguage } from "@/components/language-provider"
-import { STACK_PANES } from "@/lib/content"
+import { LARAVEL_PANES, STACK_PANES } from "@/lib/content"
 import { REVEAL_EASE } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
@@ -31,6 +33,9 @@ import { cn } from "@/lib/utils"
  * up and particles flow along them. The run loops while the canvas is on
  * screen and pauses off-screen. Reduced motion → everything is shown "done",
  * with no travelling particles.
+ *
+ * The section holds more than one flow (FLOWS); the toolbar tabs switch
+ * between them and each one runs on the same canvas.
  */
 
 type NodeState = "idle" | "running" | "done"
@@ -48,60 +53,37 @@ type FlowNode = {
   area: string
 }
 
-const PANE_META: Record<string, { icon: Icon; area: string; step: number; ms: number }> = {
-  Application: { icon: AppWindowIcon, area: "lg:col-start-2 lg:row-start-1", step: 1, ms: 412 },
-  "Server & data": { icon: DatabaseIcon, area: "lg:col-start-2 lg:row-start-2", step: 1, ms: 538 },
-  "AI & workflows": { icon: SparkleIcon, area: "lg:col-start-3 lg:row-start-1", step: 2, ms: 691 },
-  Infra: { icon: CubeIcon, area: "lg:col-start-3 lg:row-start-2", step: 2, ms: 274 },
+type Items = readonly (readonly [string, string])[]
+
+type FlowDef = {
+  id: string
+  /** File name shown on the toolbar tab. */
+  file: string
+  trigger: { title: string; items: Items; ms: number }
+  panes: readonly { title: string; items: Items }[]
+  /** Icon + fake timing per pane, by position. */
+  paneMeta: readonly { icon: Icon; ms: number }[]
+  output: { title: string; items: Items; ms: number }
 }
 
-const NODES: readonly FlowNode[] = [
-  {
-    id: "trigger",
-    kind: "trigger",
-    title: "New idea",
-    subtitle: "Trigger",
-    icon: LightningIcon,
-    items: [
-      ["Product brief", "input"],
-      ["Business goal", "input"],
-    ],
-    step: 0,
-    ms: 96,
-    area: "lg:col-start-1 lg:row-span-2 lg:self-center",
-  },
-  ...STACK_PANES.map((pane, i): FlowNode => {
-    const meta = PANE_META[pane.title]
-    return {
-      id: `pane-${i}`,
-      kind: "step",
-      title: pane.title,
-      subtitle: `Node 0${i + 1}`,
-      icon: meta?.icon ?? CubeIcon,
-      items: pane.items,
-      step: meta?.step ?? 1,
-      ms: meta?.ms ?? 300,
-      area: meta?.area ?? "",
-    }
-  }),
-  {
-    id: "output",
-    kind: "output",
-    title: "Production",
-    subtitle: "Output",
-    icon: RocketLaunchIcon,
-    items: [
-      ["Deployed", "edge"],
-      ["Monitored", "24/7"],
-    ],
-    step: 3,
-    ms: 128,
-    area: "lg:col-start-4 lg:row-span-2 lg:self-center",
-  },
-]
+type Flow = {
+  id: string
+  file: string
+  nodes: readonly FlowNode[]
+  edgesDesktop: readonly [string, string][]
+  edgesMobile: readonly [string, string][]
+  toolCount: number
+}
+
+// Desktop grid slot + run step for each pane, by position.
+const PANE_SLOTS = [
+  { area: "lg:col-start-2 lg:row-start-1", step: 1 },
+  { area: "lg:col-start-2 lg:row-start-2", step: 1 },
+  { area: "lg:col-start-3 lg:row-start-1", step: 2 },
+  { area: "lg:col-start-3 lg:row-start-2", step: 2 },
+] as const
 
 const LAST_STEP = 3
-const TOOL_COUNT = STACK_PANES.reduce((n, p) => n + p.items.length, 0)
 
 // Desktop graph: the trigger fans out, two parallel branches, then fan-in.
 const EDGES_DESKTOP: readonly [string, string][] = [
@@ -113,10 +95,116 @@ const EDGES_DESKTOP: readonly [string, string][] = [
   ["pane-2", "output"],
   ["pane-3", "output"],
 ]
-// Mobile: a straight vertical chain.
-const EDGES_MOBILE: readonly [string, string][] = NODES.slice(1).map(
-  (n, i) => [NODES[i].id, n.id] as [string, string]
-)
+
+function buildFlow(def: FlowDef): Flow {
+  const nodes: FlowNode[] = [
+    {
+      id: "trigger",
+      kind: "trigger",
+      title: def.trigger.title,
+      subtitle: "Trigger",
+      icon: LightningIcon,
+      items: def.trigger.items,
+      step: 0,
+      ms: def.trigger.ms,
+      area: "lg:col-start-1 lg:row-span-2 lg:self-center",
+    },
+    ...def.panes.map((pane, i): FlowNode => {
+      const meta = def.paneMeta[i]
+      const slot = PANE_SLOTS[i]
+      return {
+        id: `pane-${i}`,
+        kind: "step",
+        title: pane.title,
+        subtitle: `Node 0${i + 1}`,
+        icon: meta?.icon ?? CubeIcon,
+        items: pane.items,
+        step: slot?.step ?? 1,
+        ms: meta?.ms ?? 300,
+        area: slot?.area ?? "",
+      }
+    }),
+    {
+      id: "output",
+      kind: "output",
+      title: def.output.title,
+      subtitle: "Output",
+      icon: RocketLaunchIcon,
+      items: def.output.items,
+      step: LAST_STEP,
+      ms: def.output.ms,
+      area: "lg:col-start-4 lg:row-span-2 lg:self-center",
+    },
+  ]
+  return {
+    id: def.id,
+    file: def.file,
+    nodes,
+    edgesDesktop: EDGES_DESKTOP,
+    // Mobile: a straight vertical chain.
+    edgesMobile: nodes
+      .slice(1)
+      .map((n, i) => [nodes[i].id, n.id] as [string, string]),
+    toolCount: def.panes.reduce((n, pane) => n + pane.items.length, 0),
+  }
+}
+
+const FLOWS: readonly Flow[] = [
+  buildFlow({
+    id: "stack",
+    file: "stack.workflow",
+    trigger: {
+      title: "New idea",
+      items: [
+        ["Product brief", "input"],
+        ["Business goal", "input"],
+      ],
+      ms: 96,
+    },
+    panes: STACK_PANES,
+    paneMeta: [
+      { icon: AppWindowIcon, ms: 412 },
+      { icon: DatabaseIcon, ms: 538 },
+      { icon: SparkleIcon, ms: 691 },
+      { icon: CubeIcon, ms: 274 },
+    ],
+    output: {
+      title: "Production",
+      items: [
+        ["Deployed", "edge"],
+        ["Monitored", "24/7"],
+      ],
+      ms: 128,
+    },
+  }),
+  buildFlow({
+    id: "laravel",
+    file: "laravel.workflow",
+    trigger: {
+      title: "New resource",
+      items: [
+        ["Domain model", "input"],
+        ["API contract", "input"],
+      ],
+      ms: 84,
+    },
+    panes: LARAVEL_PANES,
+    paneMeta: [
+      { icon: BracketsCurlyIcon, ms: 368 },
+      { icon: DatabaseIcon, ms: 497 },
+      { icon: ShieldCheckIcon, ms: 322 },
+      { icon: CubeIcon, ms: 291 },
+    ],
+    output: {
+      title: "Production API",
+      items: [
+        ["Documented", "openapi"],
+        ["Monitored", "24/7"],
+      ],
+      ms: 117,
+    },
+  }),
+]
 
 const STEP_MS = 1100
 const HOLD_MS = 3200
@@ -135,7 +223,13 @@ function useIsDesktop(): boolean {
   return desktop
 }
 
-export function Stack(): React.ReactElement {
+type WorkflowCanvasProps = {
+  flow: Flow
+  /** Flow switcher rendered in the toolbar. */
+  tabs: React.ReactNode
+}
+
+function WorkflowCanvas({ flow, tabs }: WorkflowCanvasProps): React.ReactElement {
   const { t } = useLanguage()
   const reduceMotion = useReducedMotion() ?? false
   const isDesktop = useIsDesktop()
@@ -150,7 +244,7 @@ export function Stack(): React.ReactElement {
   const [paths, setPaths] = React.useState<EdgePath[]>([])
   const [size, setSize] = React.useState({ w: 0, h: 0 })
 
-  const edges = isDesktop ? EDGES_DESKTOP : EDGES_MOBILE
+  const edges = isDesktop ? flow.edgesDesktop : flow.edgesMobile
   const activeStep = reduceMotion ? LAST_STEP + 1 : step
 
   // --- Run loop ----------------------------------------------------------
@@ -222,11 +316,211 @@ export function Stack(): React.ReactElement {
     if (activeStep === node.step) return "running"
     return "idle"
   }
-  const stepOf = (id: string): number => NODES.find((n) => n.id === id)?.step ?? 0
+  const stepOf = (id: string): number => flow.nodes.find((n) => n.id === id)?.step ?? 0
 
   const finished = activeStep > LAST_STEP
   const running = activeStep >= 0 && !finished
-  const totalMs = NODES.reduce((sum, n) => sum + n.ms, 0) + (runId % 5) * 13
+  const totalMs = flow.nodes.reduce((sum, n) => sum + n.ms, 0) + (runId % 5) * 13
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-hairline bg-surface-card shadow-[0_1px_0_rgba(38,37,30,0.04),0_24px_48px_-32px_rgba(38,37,30,0.25)]">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-3 border-b border-hairline bg-canvas-soft px-4 py-3 font-mono text-[11px] text-muted-ink">
+        <span className="flex size-6 items-center justify-center rounded-md bg-ink text-canvas" aria-hidden>
+          <FlowArrowIcon size={14} weight="bold" />
+        </span>
+        <span className="text-muted-soft tracking-[0.04em]">~/metadatape.com /</span>
+        {tabs}
+
+        <div className="ml-auto flex items-center gap-2">
+          <span
+            aria-live="polite"
+            className={cn(
+              "flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors duration-300",
+              finished
+                ? "border-success/30 bg-success/10 text-success"
+                : running
+                  ? "border-primary/30 bg-primary/10 text-primary"
+                  : "border-hairline bg-surface-card text-muted-ink"
+            )}
+          >
+            <span className="relative flex size-1.5">
+              {running && !reduceMotion ? (
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70" />
+              ) : null}
+              <span
+                className={cn(
+                  "relative inline-flex size-1.5 rounded-full",
+                  finished ? "bg-success" : running ? "bg-primary" : "bg-hairline-strong"
+                )}
+              />
+            </span>
+            {finished
+              ? `${t("Completed")} · ${(totalMs / 1000).toFixed(2)}s`
+              : running
+                ? `${t("Running")} · ${activeStep + 1}/${LAST_STEP + 1}`
+                : t("Idle")}
+          </span>
+          {!reduceMotion ? (
+            <button
+              type="button"
+              onClick={replay}
+              className="flex items-center gap-1.5 rounded-full border border-hairline bg-surface-card px-2.5 py-1 text-ink transition-colors hover:border-hairline-strong hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <ArrowCounterClockwiseIcon size={12} weight="bold" aria-hidden />
+              {t("Run again")}
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Canvas */}
+      <div
+        ref={canvasRef}
+        className="relative bg-canvas p-5 sm:p-8"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 1px 1px, var(--hairline-strong) 1px, transparent 0)",
+          backgroundSize: "18px 18px",
+        }}
+      >
+        {/* Edges */}
+        <svg
+          aria-hidden
+          className="pointer-events-none absolute inset-0 overflow-visible"
+          width={size.w}
+          height={size.h}
+          viewBox={`0 0 ${size.w || 1} ${size.h || 1}`}
+        >
+          <defs>
+            <linearGradient id={`flow-grad-${flow.id}`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.15" />
+              <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.9" />
+            </linearGradient>
+          </defs>
+          {paths.map((p, i) => {
+            const srcStep = stepOf(p.from)
+            const live = activeStep > srcStep
+            return (
+              <g key={p.key}>
+                <path
+                  d={p.d}
+                  fill="none"
+                  stroke="var(--hairline-strong)"
+                  strokeWidth={1.5}
+                  strokeDasharray="4 5"
+                />
+                <motion.path
+                  key={`${p.key}-${runId}`}
+                  d={p.d}
+                  fill="none"
+                  stroke={finished ? "var(--success)" : "var(--primary)"}
+                  strokeOpacity={finished ? 0.55 : 0.85}
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  initial={reduceMotion ? false : { pathLength: 0 }}
+                  animate={{ pathLength: live ? 1 : 0 }}
+                  transition={{ duration: 0.6, ease: REVEAL_EASE }}
+                  style={{ transition: "stroke 400ms ease, stroke-opacity 400ms ease" }}
+                />
+                {live && !reduceMotion ? (
+                  <>
+                    {[0, 1].map((k) => (
+                      <circle key={k} r={k === 0 ? 3.5 : 2.5} fill={finished ? "var(--success)" : "var(--primary)"}>
+                        <animateMotion
+                          dur={`${1.6 + (i % 3) * 0.2}s`}
+                          begin={`${k * 0.8}s`}
+                          repeatCount="indefinite"
+                          path={p.d}
+                          keyPoints="0;1"
+                          keyTimes="0;1"
+                          calcMode="spline"
+                          keySplines="0.45 0 0.55 1"
+                        />
+                        <animate
+                          attributeName="opacity"
+                          values="0;1;1;0"
+                          keyTimes="0;0.1;0.85;1"
+                          dur={`${1.6 + (i % 3) * 0.2}s`}
+                          begin={`${k * 0.8}s`}
+                          repeatCount="indefinite"
+                        />
+                      </circle>
+                    ))}
+                  </>
+                ) : null}
+              </g>
+            )
+          })}
+        </svg>
+
+        {/* Nodes */}
+        <div className="relative grid grid-cols-1 gap-10 sm:mx-auto sm:max-w-[420px] lg:mx-0 lg:max-w-none lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.72fr)] lg:grid-rows-[auto_auto] lg:gap-x-14 lg:gap-y-8">
+          {flow.nodes.map((node) => (
+            <WorkflowNode
+              key={node.id}
+              node={node}
+              state={stateOf(node)}
+              runId={runId}
+              reduceMotion={reduceMotion}
+              t={t}
+              ref={(el) => {
+                nodeRefs.current[node.id] = el
+              }}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Footer / run log */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-hairline bg-canvas-soft px-4 py-2.5 font-mono text-[10.5px] tracking-[0.06em] text-muted-ink uppercase">
+        <span>
+          {t("Run")} #{String(runId).padStart(3, "0")}
+        </span>
+        <span>
+          {flow.nodes.length} {t("nodes")}
+        </span>
+        <span>
+          {flow.toolCount} {t("tools")}
+        </span>
+        <span className="ml-auto hidden items-center gap-2 sm:flex" aria-hidden>
+          <span className="rounded border border-hairline px-1.5">−</span>
+          100%
+          <span className="rounded border border-hairline px-1.5">+</span>
+        </span>
+      </div>
+    </div>
+  )
+}
+
+export function Stack(): React.ReactElement {
+  const { t } = useLanguage()
+  const [flowId, setFlowId] = React.useState(FLOWS[0].id)
+  const flow = FLOWS.find((f) => f.id === flowId) ?? FLOWS[0]
+
+  const tabs = (
+    <div role="group" aria-label={t("Workflow")} className="flex items-center gap-1">
+      {FLOWS.map((f) => {
+        const active = f.id === flow.id
+        return (
+          <button
+            key={f.id}
+            type="button"
+            aria-pressed={active}
+            onClick={() => setFlowId(f.id)}
+            className={cn(
+              "rounded-md border px-2 py-1 tracking-[0.04em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+              active
+                ? "border-hairline-strong bg-surface-card text-ink"
+                : "border-transparent text-muted-ink hover:border-hairline hover:text-ink"
+            )}
+          >
+            {f.file}
+          </button>
+        )
+      })}
+    </div>
+  )
 
   return (
     <section id="stack" aria-labelledby="stack-h" className="section-band">
@@ -251,175 +545,9 @@ export function Stack(): React.ReactElement {
           </Reveal>
 
           <Reveal>
-            <div className="overflow-hidden rounded-xl border border-hairline bg-surface-card shadow-[0_1px_0_rgba(38,37,30,0.04),0_24px_48px_-32px_rgba(38,37,30,0.25)]">
-              {/* Toolbar */}
-              <div className="flex flex-wrap items-center gap-3 border-b border-hairline bg-canvas-soft px-4 py-3 font-mono text-[11px] text-muted-ink">
-                <span className="flex size-6 items-center justify-center rounded-md bg-ink text-canvas" aria-hidden>
-                  <FlowArrowIcon size={14} weight="bold" />
-                </span>
-                <span className="tracking-[0.04em]">
-                  <span className="text-muted-soft">~/metadatape.com /</span>{" "}
-                  <span className="text-ink">stack.workflow</span>
-                </span>
 
-                <div className="ml-auto flex items-center gap-2">
-                  <span
-                    aria-live="polite"
-                    className={cn(
-                      "flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors duration-300",
-                      finished
-                        ? "border-success/30 bg-success/10 text-success"
-                        : running
-                          ? "border-primary/30 bg-primary/10 text-primary"
-                          : "border-hairline bg-surface-card text-muted-ink"
-                    )}
-                  >
-                    <span className="relative flex size-1.5">
-                      {running && !reduceMotion ? (
-                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70" />
-                      ) : null}
-                      <span
-                        className={cn(
-                          "relative inline-flex size-1.5 rounded-full",
-                          finished ? "bg-success" : running ? "bg-primary" : "bg-hairline-strong"
-                        )}
-                      />
-                    </span>
-                    {finished
-                      ? `${t("Completed")} · ${(totalMs / 1000).toFixed(2)}s`
-                      : running
-                        ? `${t("Running")} · ${activeStep + 1}/${LAST_STEP + 1}`
-                        : t("Idle")}
-                  </span>
-                  {!reduceMotion ? (
-                    <button
-                      type="button"
-                      onClick={replay}
-                      className="flex items-center gap-1.5 rounded-full border border-hairline bg-surface-card px-2.5 py-1 text-ink transition-colors hover:border-hairline-strong hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    >
-                      <ArrowCounterClockwiseIcon size={12} weight="bold" aria-hidden />
-                      {t("Run again")}
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-
-              {/* Canvas */}
-              <div
-                ref={canvasRef}
-                className="relative bg-canvas p-5 sm:p-8"
-                style={{
-                  backgroundImage:
-                    "radial-gradient(circle at 1px 1px, var(--hairline-strong) 1px, transparent 0)",
-                  backgroundSize: "18px 18px",
-                }}
-              >
-                {/* Edges */}
-                <svg
-                  aria-hidden
-                  className="pointer-events-none absolute inset-0 overflow-visible"
-                  width={size.w}
-                  height={size.h}
-                  viewBox={`0 0 ${size.w || 1} ${size.h || 1}`}
-                >
-                  <defs>
-                    <linearGradient id="flow-grad" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.15" />
-                      <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.9" />
-                    </linearGradient>
-                  </defs>
-                  {paths.map((p, i) => {
-                    const srcStep = stepOf(p.from)
-                    const live = activeStep > srcStep
-                    return (
-                      <g key={p.key}>
-                        <path
-                          d={p.d}
-                          fill="none"
-                          stroke="var(--hairline-strong)"
-                          strokeWidth={1.5}
-                          strokeDasharray="4 5"
-                        />
-                        <motion.path
-                          key={`${p.key}-${runId}`}
-                          d={p.d}
-                          fill="none"
-                          stroke={finished ? "var(--success)" : "var(--primary)"}
-                          strokeOpacity={finished ? 0.55 : 0.85}
-                          strokeWidth={1.75}
-                          strokeLinecap="round"
-                          initial={reduceMotion ? false : { pathLength: 0 }}
-                          animate={{ pathLength: live ? 1 : 0 }}
-                          transition={{ duration: 0.6, ease: REVEAL_EASE }}
-                          style={{ transition: "stroke 400ms ease, stroke-opacity 400ms ease" }}
-                        />
-                        {live && !reduceMotion ? (
-                          <>
-                            {[0, 1].map((k) => (
-                              <circle key={k} r={k === 0 ? 3.5 : 2.5} fill={finished ? "var(--success)" : "var(--primary)"}>
-                                <animateMotion
-                                  dur={`${1.6 + (i % 3) * 0.2}s`}
-                                  begin={`${k * 0.8}s`}
-                                  repeatCount="indefinite"
-                                  path={p.d}
-                                  keyPoints="0;1"
-                                  keyTimes="0;1"
-                                  calcMode="spline"
-                                  keySplines="0.45 0 0.55 1"
-                                />
-                                <animate
-                                  attributeName="opacity"
-                                  values="0;1;1;0"
-                                  keyTimes="0;0.1;0.85;1"
-                                  dur={`${1.6 + (i % 3) * 0.2}s`}
-                                  begin={`${k * 0.8}s`}
-                                  repeatCount="indefinite"
-                                />
-                              </circle>
-                            ))}
-                          </>
-                        ) : null}
-                      </g>
-                    )
-                  })}
-                </svg>
-
-                {/* Nodes */}
-                <div className="relative grid grid-cols-1 gap-10 sm:mx-auto sm:max-w-[420px] lg:mx-0 lg:max-w-none lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.72fr)] lg:grid-rows-[auto_auto] lg:gap-x-14 lg:gap-y-8">
-                  {NODES.map((node) => (
-                    <WorkflowNode
-                      key={node.id}
-                      node={node}
-                      state={stateOf(node)}
-                      runId={runId}
-                      reduceMotion={reduceMotion}
-                      t={t}
-                      ref={(el) => {
-                        nodeRefs.current[node.id] = el
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              {/* Footer / run log */}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-hairline bg-canvas-soft px-4 py-2.5 font-mono text-[10.5px] tracking-[0.06em] text-muted-ink uppercase">
-                <span>
-                  {t("Run")} #{String(runId).padStart(3, "0")}
-                </span>
-                <span>
-                  {NODES.length} {t("nodes")}
-                </span>
-                <span>
-                  {TOOL_COUNT} {t("tools")}
-                </span>
-                <span className="ml-auto hidden items-center gap-2 sm:flex" aria-hidden>
-                  <span className="rounded border border-hairline px-1.5">−</span>
-                  100%
-                  <span className="rounded border border-hairline px-1.5">+</span>
-                </span>
-              </div>
-            </div>
+            {/* Keyed by flow: switching tabs remounts the canvas and starts a fresh run. */}
+            <WorkflowCanvas key={flow.id} flow={flow} tabs={tabs} />
           </Reveal>
         </RevealGroup>
       </SectionShell>
