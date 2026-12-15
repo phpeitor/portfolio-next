@@ -163,11 +163,14 @@ function baseOpacity(): number {
 type Props = {
   src: string
   className?: string
+  /** Opacity of the still parts (person, paper). Defaults to the faded
+   *  editorial look of the About band. */
+  photoOpacity?: number
   /** Called once the animated layer has drawn its first frame. */
   onReady?: () => void
 }
 
-export function PlumeFlames({ src, className, onReady }: Props) {
+export function PlumeFlames({ src, className, photoOpacity, onReady }: Props) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   const prefersReducedMotion = useReducedMotion()
   const onReadyRef = React.useRef(onReady)
@@ -223,7 +226,7 @@ export function PlumeFlames({ src, className, onReady }: Props) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
 
-    let base = baseOpacity()
+    let base = photoOpacity ?? baseOpacity()
     const resize = () => {
       const cover = Math.max(
         canvas.clientWidth / IMG_W,
@@ -234,7 +237,7 @@ export function PlumeFlames({ src, className, onReady }: Props) {
       canvas.width = Math.round(IMG_W * scale)
       canvas.height = Math.round(IMG_H * scale)
       gl.viewport(0, 0, canvas.width, canvas.height)
-      base = baseOpacity()
+      base = photoOpacity ?? baseOpacity()
     }
     resize()
     const ro = new ResizeObserver(resize)
@@ -343,7 +346,7 @@ export function PlumeFlames({ src, className, onReady }: Props) {
       gl.deleteShader(vs)
       gl.deleteShader(fs)
     }
-  }, [src, prefersReducedMotion])
+  }, [src, photoOpacity, prefersReducedMotion])
 
   if (prefersReducedMotion) return null
 

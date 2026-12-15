@@ -159,7 +159,18 @@ function drawStar(
   ctx.fill()
 }
 
-export function PlumeEmbers({ className }: { className?: string }) {
+type Props = {
+  className?: string
+  /** Seconds between stack bubbles, and how many may be up at once. */
+  bubbleEvery?: number
+  bubbleMax?: number
+}
+
+export function PlumeEmbers({
+  className,
+  bubbleEvery = BUBBLE_EVERY,
+  bubbleMax = BUBBLE_MAX,
+}: Props) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   const prefersReducedMotion = useReducedMotion()
 
@@ -195,7 +206,9 @@ export function PlumeEmbers({ className }: { className?: string }) {
     let deck: Path2D[] = []
     const nextIcon = (): Path2D => {
       if (!deck.length) {
-        deck = [...icons]
+        // Skip the marks still on screen, so none shows up twice at once.
+        const up = new Set(bubbles.map((bubble) => bubble.icon))
+        deck = icons.filter((icon) => !up.has(icon))
         for (let i = deck.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1))
           ;[deck[i], deck[j]] = [deck[j], deck[i]]
@@ -230,10 +243,10 @@ export function PlumeEmbers({ className }: { className?: string }) {
         spawnAcc -= 1
       }
       // Bubbles only once the plume is in view, at a steady, unhurried pace.
-      if (ignite > 0.35) bubbleAcc += dt / BUBBLE_EVERY
+      if (ignite > 0.35) bubbleAcc += dt / bubbleEvery
       if (bubbleAcc >= 1) {
         bubbleAcc = 0
-        if (bubbles.length < BUBBLE_MAX) {
+        if (bubbles.length < bubbleMax) {
           const r = rand(BUBBLE_RADIUS.min, BUBBLE_RADIUS.max) / cssScale
           bubbles.push(spawnBubble(nextIcon(), r))
         }
@@ -328,6 +341,19 @@ export function PlumeEmbers({ className }: { className?: string }) {
             b.vy += (dy / d) * push
           }
         }
+        // Bubbles nudge each other apart, so the marks stay readable.
+        for (const other of bubbles) {
+          if (other === b) continue
+          const dx = b.x - other.x
+          const dy = b.y - other.y
+          const d = Math.sqrt(dx * dx + dy * dy) + 0.01
+          const gap = (b.r + other.r) * 1.25
+          if (d < gap) {
+            const push = (1 - d / gap) * 90 * dt
+            b.x += (dx / d) * push
+            b.y += (dy / d) * push
+          }
+        }
         b.vx += (b.bx - b.vx) * Math.min(1, 0.8 * dt)
         b.x += (b.vx + Math.sin(time * 0.7 + b.phase) * 8) * dt
         b.y += b.vy * dt
@@ -403,7 +429,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
       ro.disconnect()
       document.removeEventListener("visibilitychange", onVisibility)
     }
-  }, [prefersReducedMotion])
+  }, [bubbleEvery, bubbleMax, prefersReducedMotion])
 
   if (prefersReducedMotion) return null
 

@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Wide enough, and landscape: room for a picture and a form side by side. */
+@custom-variant side (@media (min-width: 768px) and (orientation: landscape));
 
 /* ───────────────────────────────────────────────────────────────────────
    DESIGN SYSTEM (Tailwind v4, CSS-first no tailwind.config.js)
