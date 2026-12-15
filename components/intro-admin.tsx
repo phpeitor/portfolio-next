@@ -67,6 +67,8 @@ const TOKEN_KEY = "intro-admin-token"
 const MINUTE = 60_000
 
 const PAGE_SIZE = 8
+/** Shortest time the skeletons stay up, so they never flash. */
+const SKELETON_MS = 650
 
 type Filter =
   "upcoming" | "pending" | "confirmed" | "past" | "cancelled" | "all"
@@ -248,20 +250,31 @@ export function IntroAdmin(): React.ReactElement {
     setToken(candidate)
   }
 
-  const refresh = React.useCallback(async (): Promise<void> => {
-    if (!token) return
-    setRefreshing(true)
-    const error = await load(token)
-    setRefreshing(false)
-    if (error === "unauthorized" || error === "not-configured") lock(error)
-    else if (error) say(t(GATE_ERROR[error]), true)
-  }, [token, load, lock, say, t])
+  // Asked for with the button, the data turns into skeletons until it is back
+  // (long enough to be seen). The background poll swaps it in silently.
+  const refresh = React.useCallback(
+    async (manual: boolean): Promise<void> => {
+      if (!token) return
+      if (manual) setRefreshing(true)
+      const [error] = await Promise.all([
+        load(token),
+        manual
+          ? new Promise((done) => window.setTimeout(done, SKELETON_MS))
+          : undefined,
+      ])
+      if (manual) setRefreshing(false)
+      if (error === "unauthorized" || error === "not-configured") lock(error)
+      else if (error) say(t(GATE_ERROR[error]), true)
+      else if (manual) say(t("List updated."))
+    },
+    [token, load, lock, say, t]
+  )
 
   // Keep the clock and the list fresh while the view is open.
   React.useEffect(() => {
     if (!token) return
     const tick = window.setInterval(() => setNowMs(clock()), 30_000)
-    const poll = window.setInterval(() => void refresh(), 60_000)
+    const poll = window.setInterval(() => void refresh(false), 60_000)
     return () => {
       window.clearInterval(tick)
       window.clearInterval(poll)
@@ -550,7 +563,7 @@ export function IntroAdmin(): React.ReactElement {
             <div className="ml-auto flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => void refresh()}
+                onClick={() => void refresh(true)}
                 disabled={refreshing}
                 aria-label={t("Refresh")}
                 className={CHIP}
@@ -575,7 +588,11 @@ export function IntroAdmin(): React.ReactElement {
           </div>
 
           {/* Next call + what's on the plate */}
-          <section className="mt-6 grid overflow-hidden rounded-2xl bg-ink text-canvas lg:grid-cols-[1fr_auto]">
+          <section
+            data-loading={refreshing}
+            inert={refreshing}
+            className="mt-6 grid overflow-hidden rounded-2xl bg-ink text-canvas [--skeleton-sheen:rgba(247,247,244,0.26)] [--skeleton:rgba(247,247,244,0.14)] lg:grid-cols-[1fr_auto]"
+          >
             <div className="flex flex-wrap items-end gap-x-8 gap-y-5 p-6 sm:p-8">
               <div className="min-w-0 flex-1 basis-[260px]">
                 <p className="text-sm text-canvas/70">
@@ -583,10 +600,16 @@ export function IntroAdmin(): React.ReactElement {
                 </p>
                 {nextCall ? (
                   <>
-                    <p className="mt-2 text-[clamp(1.9rem,4vw,3rem)] leading-[1.05] tracking-[-0.035em] text-balance">
+                    <p
+                      data-sk
+                      className="mt-2 w-fit text-[clamp(1.9rem,4vw,3rem)] leading-[1.05] tracking-[-0.035em] text-balance"
+                    >
                       {nextCall.name || t("No name")}
                     </p>
-                    <p className="mt-3 text-[15px] text-canvas/80">
+                    <p
+                      data-sk
+                      className="mt-3 w-fit text-[15px] text-canvas/80"
+                    >
                       <span className="first-letter:uppercase">
                         {fmt.full.format(new Date(startOf(nextCall)))}
                       </span>{" "}
@@ -597,7 +620,10 @@ export function IntroAdmin(): React.ReactElement {
                     </p>
                   </>
                 ) : (
-                  <p className="mt-2 text-[clamp(1.5rem,3vw,2.25rem)] leading-[1.1] tracking-[-0.03em]">
+                  <p
+                    data-sk
+                    className="mt-2 w-fit text-[clamp(1.5rem,3vw,2.25rem)] leading-[1.1] tracking-[-0.03em]"
+                  >
                     {t("No calls ahead")}
                   </p>
                 )}
@@ -637,8 +663,9 @@ export function IntroAdmin(): React.ReactElement {
                     {t(stat.label)}
                   </dt>
                   <dd
+                    data-sk
                     className={cn(
-                      "order-first text-[2.25rem] leading-none tracking-[-0.03em] tabular-nums",
+                      "order-first w-fit min-w-9 text-[2.25rem] leading-none tracking-[-0.03em] tabular-nums",
                       stat.tone && stat.value > 0 && stat.tone
                     )}
                   >
@@ -757,239 +784,261 @@ export function IntroAdmin(): React.ReactElement {
               </div>
 
               {/* List */}
-              {groups.length === 0 ? (
-                <div className="flex flex-col items-center px-6 py-16 text-center">
-                  <CalendarBlankIcon
-                    size={32}
-                    className="text-muted-ink"
-                    aria-hidden
-                  />
-                  <p className="mt-4 text-lg tracking-[-0.01em] text-ink">
-                    {searching
-                      ? t("No reservations match your search")
-                      : t("Nothing here.")}
-                  </p>
-                  <p className="mt-1.5 max-w-[44ch] text-sm leading-[1.5] text-body">
-                    {searching
-                      ? t(
-                          "Try other dates, another name or a different status."
-                        )
-                      : t(
-                          "Reservations made from the site will show up in this list."
-                        )}
-                  </p>
-                  {searching ? (
-                    <button
-                      type="button"
-                      onClick={clearSearch}
-                      className={cn(CHIP, "mt-5")}
+              <div
+                data-loading={refreshing}
+                inert={refreshing}
+                aria-busy={refreshing}
+              >
+                {groups.length === 0 ? (
+                  <div className="flex flex-col items-center px-6 py-16 text-center">
+                    <CalendarBlankIcon
+                      size={32}
+                      className="text-muted-ink"
+                      aria-hidden
+                    />
+                    <p
+                      data-sk
+                      className="mt-4 text-lg tracking-[-0.01em] text-ink"
                     >
-                      {t("Clear search")}
-                    </button>
-                  ) : null}
-                </div>
-              ) : (
-                groups.map((group) => (
-                  <section key={group.key} className="mt-6">
-                    <h2 className="flex items-center gap-2 text-[15px] font-medium text-ink">
-                      <span className="first-letter:uppercase">
-                        {group.label}
-                      </span>
-                      {group.key === todayKey ? (
-                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary-active">
-                          {t("Today")}
+                      {searching
+                        ? t("No reservations match your search")
+                        : t("Nothing here.")}
+                    </p>
+                    <p
+                      data-sk
+                      className="mt-1.5 max-w-[44ch] text-sm leading-[1.5] text-body"
+                    >
+                      {searching
+                        ? t(
+                            "Try other dates, another name or a different status."
+                          )
+                        : t(
+                            "Reservations made from the site will show up in this list."
+                          )}
+                    </p>
+                    {searching ? (
+                      <button
+                        type="button"
+                        onClick={clearSearch}
+                        className={cn(CHIP, "mt-5")}
+                      >
+                        {t("Clear search")}
+                      </button>
+                    ) : null}
+                  </div>
+                ) : (
+                  groups.map((group) => (
+                    <section key={group.key} className="mt-6">
+                      <h2 className="flex items-center gap-2 text-[15px] font-medium text-ink">
+                        <span data-sk className="first-letter:uppercase">
+                          {group.label}
                         </span>
-                      ) : null}
-                    </h2>
-                    <ul className="mt-2.5 overflow-hidden rounded-xl border border-hairline bg-surface-card">
-                      <AnimatePresence initial={false} mode="popLayout">
-                        {group.items.map((booking) => {
-                          const status = statusOf(booking)
-                          const start = startOf(booking)
-                          const over = endOf(booking) <= nowMs
-                          const busy = busyId === booking.id
-                          const link = `${MEETING_BASE_URL}/${booking.room}`
-                          const faded = status === "cancelled" || over
-                          return (
-                            <motion.li
-                              key={booking.id}
-                              layout="position"
-                              initial={{ opacity: 0 }}
-                              animate={{ opacity: busy ? 0.5 : 1 }}
-                              exit={{ opacity: 0 }}
-                              className="flex flex-wrap items-center gap-x-5 gap-y-3 border-hairline px-4 py-4 not-first:border-t sm:px-5"
-                            >
-                              <time
-                                dateTime={booking.start}
-                                className={cn(
-                                  "w-[68px] shrink-0 text-[1.5rem] leading-none tracking-[-0.03em] tabular-nums",
-                                  faded ? "text-muted-ink" : "text-ink",
-                                  status === "cancelled" &&
-                                    "line-through decoration-1"
-                                )}
+                        {group.key === todayKey ? (
+                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary-active">
+                            {t("Today")}
+                          </span>
+                        ) : null}
+                      </h2>
+                      <ul className="mt-2.5 overflow-hidden rounded-xl border border-hairline bg-surface-card">
+                        <AnimatePresence initial={false} mode="popLayout">
+                          {group.items.map((booking) => {
+                            const status = statusOf(booking)
+                            const start = startOf(booking)
+                            const over = endOf(booking) <= nowMs
+                            const busy = busyId === booking.id
+                            const link = `${MEETING_BASE_URL}/${booking.room}`
+                            const faded = status === "cancelled" || over
+                            return (
+                              <motion.li
+                                key={booking.id}
+                                layout="position"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: busy ? 0.5 : 1 }}
+                                exit={{ opacity: 0 }}
+                                className="flex flex-wrap items-center gap-x-5 gap-y-3 border-hairline px-4 py-4 not-first:border-t sm:px-5"
                               >
-                                {fmt.time.format(new Date(start))}
-                              </time>
+                                <time
+                                  data-sk
+                                  dateTime={booking.start}
+                                  className={cn(
+                                    "w-[68px] shrink-0 text-[1.5rem] leading-none tracking-[-0.03em] tabular-nums",
+                                    faded ? "text-muted-ink" : "text-ink",
+                                    status === "cancelled" &&
+                                      "line-through decoration-1"
+                                  )}
+                                >
+                                  {fmt.time.format(new Date(start))}
+                                </time>
 
-                              <div className="min-w-0 flex-1 basis-[180px]">
-                                <div className="flex items-center gap-2">
-                                  <span className="truncate text-[15px] font-medium text-ink">
-                                    {booking.name || t("No name")}
-                                  </span>
-                                  <span
-                                    className={cn(
-                                      "shrink-0 rounded-full px-2 py-0.5 text-xs first-letter:uppercase",
-                                      STATUS_STYLE[status]
-                                    )}
+                                <div className="min-w-0 flex-1 basis-[180px]">
+                                  <div className="flex items-center gap-2">
+                                    <span
+                                      data-sk
+                                      className="truncate text-[15px] font-medium text-ink"
+                                    >
+                                      {booking.name || t("No name")}
+                                    </span>
+                                    <span
+                                      data-sk
+                                      className={cn(
+                                        "shrink-0 rounded-full px-2 py-0.5 text-xs first-letter:uppercase",
+                                        STATUS_STYLE[status]
+                                      )}
+                                    >
+                                      {t(STATUS_LABEL[status])}
+                                    </span>
+                                  </div>
+                                  <p
+                                    data-sk
+                                    className="mt-1 w-fit text-[13px] text-body"
                                   >
-                                    {t(STATUS_LABEL[status])}
-                                  </span>
+                                    {relative(start)} · {INTRO_MINUTES} min
+                                  </p>
                                 </div>
-                                <p className="mt-1 text-[13px] text-body">
-                                  {relative(start)} · {INTRO_MINUTES} min
-                                </p>
-                              </div>
 
-                              <div className="flex items-center gap-2 max-sm:w-full">
-                                {status === "cancelled" ? (
-                                  <button
-                                    type="button"
-                                    disabled={busy || over}
-                                    onClick={() => void act(booking, "reopen")}
-                                    className={cn(CHIP, "max-sm:flex-1")}
-                                  >
-                                    <ArrowCounterClockwiseIcon
-                                      size={14}
-                                      aria-hidden
-                                    />
-                                    {t("Reopen")}
-                                  </button>
-                                ) : (
-                                  <>
-                                    {over ? null : status === "pending" ? (
-                                      <button
-                                        type="button"
-                                        disabled={busy}
-                                        onClick={() =>
-                                          void act(booking, "confirm")
-                                        }
-                                        className={cn(
-                                          CHIP,
-                                          "border-success bg-success text-white hover:border-success hover:opacity-90 max-sm:flex-1"
-                                        )}
-                                      >
-                                        <CheckIcon
-                                          size={14}
-                                          weight="bold"
-                                          aria-hidden
-                                        />
-                                        {t("Confirm")}
-                                      </button>
-                                    ) : (
-                                      <a
-                                        href={link}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className={cn(CHIP, "max-sm:flex-1")}
-                                      >
-                                        <VideoCameraIcon
-                                          size={14}
-                                          aria-hidden
-                                        />
-                                        {t("Join")}
-                                      </a>
-                                    )}
+                                <div className="flex items-center gap-2 max-sm:w-full">
+                                  {status === "cancelled" ? (
                                     <button
                                       type="button"
-                                      disabled={busy}
-                                      onClick={() => setMoving(booking)}
+                                      disabled={busy || over}
+                                      onClick={() =>
+                                        void act(booking, "reopen")
+                                      }
                                       className={cn(CHIP, "max-sm:flex-1")}
                                     >
-                                      <CalendarBlankIcon
+                                      <ArrowCounterClockwiseIcon
                                         size={14}
                                         aria-hidden
                                       />
-                                      {t("Reschedule")}
+                                      {t("Reopen")}
                                     </button>
-                                  </>
-                                )}
-
-                                <DropdownMenu.Root>
-                                  <DropdownMenu.Trigger
-                                    aria-label={`${t("More actions")}: ${booking.name || t("No name")}`}
-                                    className={cn(
-                                      CHIP,
-                                      "w-9 px-0 data-[state=open]:border-ink"
-                                    )}
-                                  >
-                                    <DotsThreeIcon
-                                      size={18}
-                                      weight="bold"
-                                      aria-hidden
-                                    />
-                                  </DropdownMenu.Trigger>
-                                  <DropdownMenu.Portal>
-                                    <DropdownMenu.Content
-                                      align="end"
-                                      sideOffset={6}
-                                      className="z-50 min-w-[210px] rounded-lg border border-hairline bg-surface-card p-1 shadow-[0_16px_40px_-16px_rgba(38,37,30,0.4)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
-                                    >
-                                      <DropdownMenu.Item
-                                        onSelect={() =>
-                                          copyText(
-                                            messageFor(booking),
-                                            t("Message copied.")
-                                          )
-                                        }
-                                        className={MENU_ITEM}
+                                  ) : (
+                                    <>
+                                      {over ? null : status === "pending" ? (
+                                        <button
+                                          type="button"
+                                          disabled={busy}
+                                          onClick={() =>
+                                            void act(booking, "confirm")
+                                          }
+                                          className={cn(
+                                            CHIP,
+                                            "border-success bg-success text-white hover:border-success hover:opacity-90 max-sm:flex-1"
+                                          )}
+                                        >
+                                          <CheckIcon
+                                            size={14}
+                                            weight="bold"
+                                            aria-hidden
+                                          />
+                                          {t("Confirm")}
+                                        </button>
+                                      ) : (
+                                        <a
+                                          href={link}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className={cn(CHIP, "max-sm:flex-1")}
+                                        >
+                                          <VideoCameraIcon
+                                            size={14}
+                                            aria-hidden
+                                          />
+                                          {t("Join")}
+                                        </a>
+                                      )}
+                                      <button
+                                        type="button"
+                                        disabled={busy}
+                                        onClick={() => setMoving(booking)}
+                                        className={cn(CHIP, "max-sm:flex-1")}
                                       >
-                                        <ChatCircleTextIcon
-                                          size={15}
+                                        <CalendarBlankIcon
+                                          size={14}
                                           aria-hidden
                                         />
-                                        {t("Copy message")}
-                                      </DropdownMenu.Item>
-                                      <DropdownMenu.Item
-                                        onSelect={() =>
-                                          copyText(link, t("Link copied."))
-                                        }
-                                        className={MENU_ITEM}
-                                      >
-                                        <CopyIcon size={15} aria-hidden />
-                                        {t("Copy meeting link")}
-                                      </DropdownMenu.Item>
-                                      {faded ? null : (
-                                        <>
-                                          <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
-                                          <DropdownMenu.Item
-                                            onSelect={() =>
-                                              setCancelling(booking)
-                                            }
-                                            className={cn(
-                                              MENU_ITEM,
-                                              "text-primary-active"
-                                            )}
-                                          >
-                                            <ProhibitIcon
-                                              size={15}
-                                              aria-hidden
-                                            />
-                                            {t("Cancel reservation")}
-                                          </DropdownMenu.Item>
-                                        </>
+                                        {t("Reschedule")}
+                                      </button>
+                                    </>
+                                  )}
+
+                                  <DropdownMenu.Root>
+                                    <DropdownMenu.Trigger
+                                      aria-label={`${t("More actions")}: ${booking.name || t("No name")}`}
+                                      className={cn(
+                                        CHIP,
+                                        "w-9 px-0 data-[state=open]:border-ink"
                                       )}
-                                    </DropdownMenu.Content>
-                                  </DropdownMenu.Portal>
-                                </DropdownMenu.Root>
-                              </div>
-                            </motion.li>
-                          )
-                        })}
-                      </AnimatePresence>
-                    </ul>
-                  </section>
-                ))
-              )}
+                                    >
+                                      <DotsThreeIcon
+                                        size={18}
+                                        weight="bold"
+                                        aria-hidden
+                                      />
+                                    </DropdownMenu.Trigger>
+                                    <DropdownMenu.Portal>
+                                      <DropdownMenu.Content
+                                        align="end"
+                                        sideOffset={6}
+                                        className="z-50 min-w-[210px] rounded-lg border border-hairline bg-surface-card p-1 shadow-[0_16px_40px_-16px_rgba(38,37,30,0.4)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+                                      >
+                                        <DropdownMenu.Item
+                                          onSelect={() =>
+                                            copyText(
+                                              messageFor(booking),
+                                              t("Message copied.")
+                                            )
+                                          }
+                                          className={MENU_ITEM}
+                                        >
+                                          <ChatCircleTextIcon
+                                            size={15}
+                                            aria-hidden
+                                          />
+                                          {t("Copy message")}
+                                        </DropdownMenu.Item>
+                                        <DropdownMenu.Item
+                                          onSelect={() =>
+                                            copyText(link, t("Link copied."))
+                                          }
+                                          className={MENU_ITEM}
+                                        >
+                                          <CopyIcon size={15} aria-hidden />
+                                          {t("Copy meeting link")}
+                                        </DropdownMenu.Item>
+                                        {faded ? null : (
+                                          <>
+                                            <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
+                                            <DropdownMenu.Item
+                                              onSelect={() =>
+                                                setCancelling(booking)
+                                              }
+                                              className={cn(
+                                                MENU_ITEM,
+                                                "text-primary-active"
+                                              )}
+                                            >
+                                              <ProhibitIcon
+                                                size={15}
+                                                aria-hidden
+                                              />
+                                              {t("Cancel reservation")}
+                                            </DropdownMenu.Item>
+                                          </>
+                                        )}
+                                      </DropdownMenu.Content>
+                                    </DropdownMenu.Portal>
+                                  </DropdownMenu.Root>
+                                </div>
+                              </motion.li>
+                            )
+                          })}
+                        </AnimatePresence>
+                      </ul>
+                    </section>
+                  ))
+                )}
+              </div>
 
               {/* Pages */}
               {shown.length > 0 ? (

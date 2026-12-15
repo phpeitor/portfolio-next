@@ -13,14 +13,14 @@ import cover from "@/public/assets/contact-cover-image.png"
 
 /*
  * Token screen of /admin/intro: the portrait from the About band at full
- * strength, its plume alive and carrying the stack icons, with the form on the
- * empty paper to its right, or below it when the screen is narrow or upright
- * (the `side:` variant in globals.css).
+ * strength, its plume alive and carrying the stack icons. He looks to the
+ * left, so the form sits on that side, in his line of sight; on narrow or
+ * upright screens (no `side:` variant, see globals.css) it goes below him.
  */
 
 // Shared by the photo and both animated layers so they line up exactly.
 const LAYER =
-  "pointer-events-none absolute inset-0 h-full w-full object-cover object-[18%_top] side:object-left-top"
+  "pointer-events-none absolute inset-0 h-full w-full object-cover object-[18%_top] side:left-[42%] side:w-[58%] side:object-left-top side:[mask-image:linear-gradient(to_right,transparent,#000_16%)]"
 
 type Props = {
   /** Already translated; empty when there is nothing to report. */
@@ -80,7 +80,7 @@ export function IntroAdminGate({
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto w-full max-w-[440px] side:col-span-6 side:col-start-7 side:mx-0 lg:side:col-span-5 lg:side:col-start-8"
+          className="mx-auto w-full max-w-[440px] side:col-span-6 side:mx-0 lg:side:col-span-5"
         >
           <h1 className="text-[clamp(2.5rem,5vw,4.25rem)] leading-[0.98] tracking-[-0.04em] text-balance text-ink">
             {t("Intro calls")}

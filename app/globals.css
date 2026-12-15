@@ -325,3 +325,42 @@
     background-position: 50% 50%;
   }
 }
+
+/* Skeleton loading: inside a [data-loading="true"] region, every [data-sk]
+   text and every control keeps its exact size and turns into a grey block, so
+   nothing moves when the data arrives. Tint with --skeleton/--skeleton-sheen. */
+@keyframes skeleton-sheen {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -70% 0;
+  }
+}
+
+[data-loading="true"] :is([data-sk], button, a) {
+  color: transparent;
+  border-color: transparent;
+  border-radius: 6px;
+  text-decoration: none;
+  background: linear-gradient(
+      100deg,
+      transparent 30%,
+      var(--skeleton-sheen, rgba(255, 255, 255, 0.7)) 50%,
+      transparent 70%
+    )
+    0 0 / 200% 100% no-repeat var(--skeleton, #e9e8e2);
+  opacity: 1;
+  transition: none;
+  animation: skeleton-sheen 1.3s linear infinite;
+}
+
+[data-loading="true"] :is([data-sk], button, a) * {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-loading="true"] :is([data-sk], button, a) {
+    animation: none;
+  }
+}
