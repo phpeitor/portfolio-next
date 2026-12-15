@@ -12,7 +12,8 @@ import {
 } from "@/lib/plume-geometry"
 
 // Animated layer for the smoke/ink plume rising from the cap in
-// contact-cover-image.png. The canvas bitmap keeps the photo's aspect ratio and
+// contact-cover-image.png: a few slow motes and the odd glint, kept sparse so
+// it stays an accent. The canvas bitmap keeps the photo's aspect ratio and
 // gets the same object-fit/object-position classes as the <Image>, so the
 // browser maps it exactly like the photo: we draw in photo pixel coordinates.
 
@@ -72,15 +73,15 @@ function spawnEmber(): Ember {
   const d = Math.sqrt(Math.random())
   // Mostly up-and-to-the-right, like the plume; some drift up-left.
   const angle = ((rand(-105, -38) * Math.PI) / 180) as number
-  const speed = rand(55, 130)
+  const speed = rand(26, 58)
   return {
     x: SOURCE.x + Math.cos(a) * SOURCE.rx * d,
     y: SOURCE.y + Math.sin(a) * SOURCE.ry * d,
     vx: Math.cos(angle) * speed,
     bx: Math.cos(angle) * speed,
     vy: Math.sin(angle) * speed,
-    r: rand(2.2, 6),
-    life: rand(3.2, 6.5),
+    r: rand(1.6, 3.8),
+    life: rand(5, 9),
     age: 0,
     phase: rand(0, Math.PI * 2),
     color: COLORS[Math.floor(Math.random() * COLORS.length)],
@@ -92,7 +93,7 @@ function spawnTwinkle(): Twinkle | null {
     const x = rand(360, 1700)
     const y = rand(0, 880)
     if (inPolygon(x, y, PLUME)) {
-      return { x, y, age: 0, life: rand(0.9, 1.8), r: rand(7, 16) }
+      return { x, y, age: 0, life: rand(1.8, 3.2), r: rand(5, 10) }
     }
   }
   return null
@@ -156,17 +157,17 @@ export function PlumeEmbers({ className }: { className?: string }) {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       time += dt
-      ignite += (igniteProgress(canvas) - ignite) * Math.min(1, dt * 2.2)
+      ignite += (igniteProgress(canvas) - ignite) * Math.min(1, dt * 0.7)
 
-      // Barely smouldering off-screen-ish, a stream of sparks once ignited.
-      spawnAcc += dt * (5 + 30 * ignite)
-      while (spawnAcc >= 1 && embers.length < 140) {
+      // A sparse, steady trickle; slightly denser once the plume is in view.
+      spawnAcc += dt * (1.5 + 3.5 * ignite)
+      while (spawnAcc >= 1 && embers.length < 36) {
         embers.push(spawnEmber())
         spawnAcc -= 1
       }
-      twinkleAcc += dt * 2.6
+      twinkleAcc += dt * 0.7
       while (twinkleAcc >= 1) {
-        const tw = twinkles.length < 10 ? spawnTwinkle() : null
+        const tw = twinkles.length < 4 ? spawnTwinkle() : null
         if (tw) twinkles.push(tw)
         twinkleAcc -= 1
       }
@@ -175,7 +176,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
       ctx.clearRect(0, 0, IMG_W, IMG_H)
 
       // Breathing glow at the plume core.
-      const breath = 0.5 + 0.5 * Math.sin(time * 1.3)
+      const breath = 0.5 + 0.5 * Math.sin(time * 0.6)
       const glow = ctx.createRadialGradient(
         CORE.x,
         CORE.y,
@@ -186,7 +187,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
       )
       glow.addColorStop(
         0,
-        `rgba(222,140,50,${(0.06 + breath * 0.1) * (0.4 + ignite)})`
+        `rgba(222,140,50,${(0.05 + breath * 0.05) * (0.4 + 0.6 * ignite)})`
       )
       glow.addColorStop(1, "rgba(222,140,50,0)")
       ctx.fillStyle = glow
@@ -205,7 +206,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
           embers.splice(i, 1)
           continue
         }
-        const wobble = Math.sin(time * 2.2 + e.phase) * 22
+        const wobble = Math.sin(time * 1.1 + e.phase) * 10
         // The pointer blows sparks away.
         if (pointer) {
           const dx = e.x - pointer.x
@@ -213,7 +214,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
           const d2 = dx * dx + dy * dy
           if (d2 < 260 * 260) {
             const d = Math.sqrt(d2) + 1
-            const push = (1 - d / 260) * 900 * dt
+            const push = (1 - d / 260) * 380 * dt
             e.vx += (dx / d) * push
             e.vy += (dy / d) * push
           }
@@ -223,7 +224,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
         e.y += e.vy * dt
         e.vy *= 1 - 0.08 * dt
         const t = e.age / e.life
-        const alpha = Math.min(1, t * 6) * (1 - t) * 0.9
+        const alpha = Math.min(1, t * 3) * (1 - t) * 0.6
         const r = e.r * (1 - t * 0.5)
         ctx.fillStyle = `rgba(${e.color},${alpha * 0.22})`
         ctx.beginPath()
@@ -244,7 +245,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
           continue
         }
         const s = Math.sin((tw.age / tw.life) * Math.PI)
-        ctx.fillStyle = `rgba(214,140,48,${s * 0.85})`
+        ctx.fillStyle = `rgba(214,140,48,${s * 0.5})`
         drawStar(ctx, tw.x, tw.y, tw.r * s)
       }
 
