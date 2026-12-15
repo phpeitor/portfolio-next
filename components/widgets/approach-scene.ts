@@ -16,11 +16,24 @@ import * as THREE from "three"
  * column by passing that column's x offset. GSAP tweens the per-block state;
  * the render loop only applies it (plus a slow turn and a pointer lean).
  *
+ * The same px mapping lets DOM callouts follow the object: a "Goal" tag stays
+ * pinned to the accent block through all four steps, and three tags name the
+ * layers in step 2 (see attach()).
+ *
  * This module pulls in three + gsap, so it is loaded with a dynamic import and
  * never ships in the page's initial JavaScript.
  */
 
+export type ApproachLabels = {
+  /** Pinned above the accent block. */
+  goal: HTMLElement | null
+  /** Beside the three layers of step 2, top to bottom. */
+  layers: (HTMLElement | null)[]
+}
+
 export type ApproachScene = {
+  /** DOM callouts the scene positions every frame (top-left origin, px). */
+  attach: (labels: ApproachLabels) => void
   /** Move to a step (0–3), with the object centred `x` px from the stage centre. */
   setStep: (step: number, x: number, immediate?: boolean) => void
   resize: () => void
@@ -106,8 +119,9 @@ export function createApproachScene(
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -1000, 1000)
   camera.position.set(0, 0, 400)
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d5c8, 1.5))
-  const sun = new THREE.DirectionalLight(0xffffff, 1.7)
+  // Soft, warm light: faces read as paper, never as flat grey.
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xefe9dc, 2.3))
+  const sun = new THREE.DirectionalLight(0xffffff, 1.15)
   sun.position.set(-0.6, 1, 0.8)
   scene.add(sun)
 
@@ -189,6 +203,10 @@ export function createApproachScene(
       }
     }
   }
+
+  const accentBlock = blocks.find((block) => block.accent)
+  let labels: ApproachLabels = { goal: null, layers: [] }
+  const probe = new THREE.Vector3()
 
   // Sizes, in CSS px; set in resize().
   let unit = 24
@@ -299,7 +317,7 @@ export function createApproachScene(
   }
 
   // Scene-wide values GSAP animates alongside the blocks.
-  const stage = { x: 0, edge: 0.5, shadow: 0, lift: 0 }
+  const stage = { x: 0, edge: 0.5, shadow: 0, lift: 0, layers: 0 }
   const EDGE_OPACITY = [0.42, 0.55, 0.5, 0.14]
   const SHADOW_RADIUS = [2.9, 1.7, 2.4, 2.4]
 
@@ -314,9 +332,12 @@ export function createApproachScene(
       else {
         gsap.to(block.state, {
           ...to,
-          duration: 1.15,
-          ease: "power3.inOut",
-          delay: index * 0.012,
+          duration: 1.25,
+          ease: "expo.inOut",
+          // Ripple outward from the centre of the object.
+          delay:
+            Math.hypot(block.cell[0], block.cell[1], block.cell[2]) * 0.05 +
+            (index % 3) * 0.012,
         })
       }
     })
@@ -325,10 +346,11 @@ export function createApproachScene(
       x,
       edge: EDGE_OPACITY[current],
       shadow: SHADOW_RADIUS[current] * unit,
+      layers: current === 2 ? 1 : 0,
     }
     if (immediate) Object.assign(stage, sceneTo, { lift: 0 })
     else {
-      gsap.to(stage, { ...sceneTo, duration: 1.2, ease: "power3.inOut" })
+      gsap.to(stage, { ...sceneTo, duration: 1.3, ease: "expo.inOut" })
       // A small hop while it travels to the next column.
       if (moving) {
         gsap.fromTo(
@@ -423,6 +445,22 @@ export function createApproachScene(
     }
 
     renderer.render(scene, camera)
+
+    // Callouts, in stage px from the top-left corner.
+    if (labels.goal && accentBlock) {
+      accentBlock.mesh.getWorldPosition(probe)
+      const top = height / 2 - probe.y - accentBlock.state.sy * 0.78
+      labels.goal.style.transform = `translate3d(${width / 2 + probe.x}px, ${top}px, 0)`
+    }
+    const layerStep = unit * 1.55 * Math.cos(rig.rotation.x)
+    labels.layers.forEach((el, index) => {
+      if (!el) return
+      const x = width / 2 + carrier.position.x + unit * 2.55
+      const y = height / 2 - carrier.position.y - (1 - index) * layerStep
+      el.style.transform = `translate3d(${x}px, ${y}px, 0)`
+      el.style.opacity = String(stage.layers)
+    })
+
     frame = requestAnimationFrame(render)
   }
 
@@ -430,6 +468,9 @@ export function createApproachScene(
   setStep(0, 0, true)
 
   return {
+    attach(next) {
+      labels = next
+    },
     setStep,
     resize,
     start() {

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { motion, useInView, useReducedMotion, type Variants } from "motion/react"
+import { PauseIcon, PlayIcon } from "@phosphor-icons/react"
 
 import { Reveal, RevealGroup } from "@/components/reveal"
 import { SectionHead, SectionShell } from "@/components/section-shell"
@@ -25,6 +26,11 @@ import type { ApproachScene } from "@/components/widgets/approach-scene"
  *   - below md: the stage sticks under the header and the step crossing the
  *     middle of the screen is the active one, so scrolling drives the story.
  *
+ * The stage also explains itself: a "Goal" tag follows the accent block
+ * through every step, a one-line caption says what the shape means, the
+ * layers are named, and station dots mark the path on desktop. Auto-advance
+ * can be paused.
+ *
  * The scene is loaded on demand when the section approaches the viewport.
  * Reduced motion or no WebGL → no stage; the steps stand on their own.
  */
@@ -35,6 +41,17 @@ const drawRule: Variants = {
   hidden: { scaleX: 0 },
   show: { scaleX: 1, transition: { duration: 0.7, ease: REVEAL_EASE } },
 }
+
+// What the object is showing at each step, in plain words.
+const CAPTIONS = [
+  "27 ideas, one goal",
+  "4 blocks kept, 23 removed",
+  "In layers: interface, API, data",
+  "One piece, nothing extra",
+] as const
+
+// Callouts beside the three layers of step 03, top to bottom.
+const LAYERS = ["Interface", "API", "Data"] as const
 
 /** How long each step holds before the next one, in ms. */
 const DWELL_MS = 4600
@@ -62,6 +79,8 @@ export function Approach(): React.ReactElement {
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   const stepRefs = React.useRef<(HTMLLIElement | null)[]>([])
   const sceneRef = React.useRef<ApproachScene | null>(null)
+  const goalRef = React.useRef<HTMLDivElement>(null)
+  const layerRefs = React.useRef<(HTMLDivElement | null)[]>([])
 
   const nearView = useInView(sectionRef, { margin: "400px", once: true })
   const inView = useInView(sectionRef, { margin: "-15% 0px -15% 0px" })
@@ -70,6 +89,9 @@ export function Approach(): React.ReactElement {
   // Bumped whenever the countdown should restart from zero.
   const [cycle, setCycle] = React.useState(0)
   const [held, setHeld] = React.useState(false)
+  const [paused, setPaused] = React.useState(false)
+  // Column centres on desktop, in px from the stage's left edge.
+  const [stations, setStations] = React.useState<number[]>([])
   const [sceneState, setSceneState] = React.useState<"idle" | "ready" | "failed">("idle")
 
   // Latest active step, for callbacks that outlive a render (resize).
@@ -79,7 +101,8 @@ export function Approach(): React.ReactElement {
   }, [active])
 
   const staged = !reduceMotion && sceneState !== "failed"
-  const autoplay = staged && sceneState === "ready" && inView && !held && !isPhone
+  const autoplay =
+    staged && sceneState === "ready" && inView && !held && !paused && !isPhone
 
   // Where the object should sit for a step: over its column on desktop,
   // centred otherwise. In px from the centre of the stage.
@@ -110,6 +133,7 @@ export function Approach(): React.ReactElement {
           setSceneState("failed")
           return
         }
+        scene.attach({ goal: goalRef.current, layers: layerRefs.current })
         sceneRef.current = scene
         setSceneState("ready")
       })
@@ -139,11 +163,20 @@ export function Approach(): React.ReactElement {
     const sync = (): void => {
       scene.resize()
       scene.setStep(activeRef.current, offsetFor(activeRef.current), true)
+      const left = stage.getBoundingClientRect().left
+      setStations(
+        isDesktop
+          ? stepRefs.current.map((el) => {
+              const rect = el?.getBoundingClientRect()
+              return rect ? rect.left + rect.width / 2 - left : 0
+            })
+          : []
+      )
     }
     const ro = new ResizeObserver(sync)
     ro.observe(stage)
     return () => ro.disconnect()
-  }, [sceneState, offsetFor])
+  }, [sceneState, offsetFor, isDesktop])
 
   // Render only while the section is on screen and the tab is visible.
   React.useEffect(() => {
@@ -215,15 +248,104 @@ export function Approach(): React.ReactElement {
         {staged ? (
           <div
             ref={stageRef}
-            aria-hidden
             className={cn(
-              "pointer-events-none relative z-10 h-[190px] transition-opacity duration-700 sm:h-[220px] lg:h-[250px]",
+              "pointer-events-none relative z-10 h-[230px] transition-opacity duration-700 sm:h-[250px] lg:h-[280px]",
               // Phones: stay in view under the header while the steps scroll by.
               "max-md:sticky max-md:top-16 max-md:bg-gradient-to-b max-md:from-canvas max-md:from-80% max-md:to-canvas/0",
               sceneState === "ready" ? "opacity-100" : "opacity-0"
             )}
           >
-            <canvas ref={canvasRef} className="absolute inset-0 size-full" />
+            <canvas
+              ref={canvasRef}
+              aria-hidden
+              className="absolute inset-0 size-full"
+            />
+
+            {/* Callouts — positioned every frame by the scene. */}
+            <div
+              ref={goalRef}
+              aria-hidden
+              className="absolute top-0 left-0 will-change-transform"
+            >
+              <div className="flex -translate-x-1/2 -translate-y-full flex-col items-center">
+                <span className="rounded-full border border-primary/30 bg-canvas px-2 py-0.5 font-mono text-[9.5px] tracking-[0.14em] text-primary uppercase">
+                  {t("Goal")}
+                </span>
+                <span className="h-4 w-px bg-primary/50" />
+              </div>
+            </div>
+            {LAYERS.map((name, index) => (
+              <div
+                key={name}
+                ref={(el) => {
+                  layerRefs.current[index] = el
+                }}
+                aria-hidden
+                className="absolute top-0 left-0 opacity-0 will-change-transform"
+              >
+                <div className="flex -translate-y-1/2 items-center gap-2">
+                  <span className="h-px w-5 bg-hairline-strong" />
+                  <span className="font-mono text-[9.5px] tracking-[0.14em] whitespace-nowrap text-muted-ink uppercase">
+                    {t(name)}
+                  </span>
+                </div>
+              </div>
+            ))}
+
+            {/* Readout: which step, and what the shape means. */}
+            <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-4 font-mono text-[11px] tracking-[0.06em] text-muted-ink max-md:top-3">
+              <p className="flex min-w-0 items-center gap-2.5">
+                <span className="shrink-0 tabular-nums">
+                  <span className="text-ink">0{active + 1}</span> / 0
+                  {APPROACH_STEPS.length}
+                </span>
+                <span aria-hidden className="h-px w-5 shrink-0 bg-hairline-strong" />
+                <motion.span
+                  key={active}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, ease: REVEAL_EASE }}
+                  className="truncate text-ink"
+                >
+                  {t(CAPTIONS[active])}
+                </motion.span>
+              </p>
+              {!isPhone ? (
+                <button
+                  type="button"
+                  aria-pressed={paused}
+                  onClick={() => {
+                    setPaused((value) => !value)
+                    setCycle((c) => c + 1)
+                  }}
+                  className="pointer-events-auto flex shrink-0 items-center gap-1.5 rounded-full border border-hairline bg-surface-card px-2.5 py-1 text-ink transition-colors hover:border-hairline-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  {paused ? (
+                    <PlayIcon size={11} weight="fill" aria-hidden />
+                  ) : (
+                    <PauseIcon size={11} weight="fill" aria-hidden />
+                  )}
+                  {paused ? t("Play") : t("Pause")}
+                </button>
+              ) : null}
+            </div>
+
+            {/* Stations: one dot per step on the rule below (desktop). */}
+            {stations.map((x, index) => (
+              <span
+                key={index}
+                aria-hidden
+                style={{ left: x }}
+                className={cn(
+                  "absolute bottom-0 size-[7px] -translate-x-1/2 translate-y-1/2 rounded-full ring-4 ring-canvas transition-colors duration-500",
+                  index === active
+                    ? "bg-primary"
+                    : index < active
+                      ? "bg-ink"
+                      : "bg-hairline-strong"
+                )}
+              />
+            ))}
           </div>
         ) : null}
 
