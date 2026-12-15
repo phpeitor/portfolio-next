@@ -49,10 +49,13 @@ export type Project = {
   tags: readonly string[]
   /** Live URL. Omit until one exists — the card hides the link. */
   href?: string
-  /** Coded illustration shown on the card (components/widgets/project-scenes.tsx). */
-  scene: "dataset" | "quotes" | "dashboard" | "store" | "gallery"
-  /** Text alternative for the illustration. */
-  sceneAlt: string
+  /** Screen recording of the live site shown on the card:
+   *  public/assets/projects/<clip>.mp4 + .jpg poster. */
+  clip: string
+  /** Animation tech the site itself uses, shown on a chip over the clip. */
+  tech?: string
+  /** Text alternative for the recording. */
+  clipAlt: string
 }
 
 export const PROJECTS: readonly Project[] = [
@@ -65,9 +68,10 @@ export const PROJECTS: readonly Project[] = [
     status: "Live · v1.2",
     tags: ["Data platform", "Dashboards", "API", "B2B"],
     href: "https://dataset.metadatape.com",
-    scene: "dataset",
-    sceneAlt:
-      "Animated illustration of Dataset Report: a chart builder with a list of chart types and a bar chart with a trend line.",
+    clip: "dataset",
+    tech: "Rive",
+    clipAlt:
+      "Screen recording of the Dataset Report sign-in: a chart-building verification step beside an animated avatar on a dark blue panel.",
   },
   {
     index: "02",
@@ -78,9 +82,10 @@ export const PROJECTS: readonly Project[] = [
     status: "Live",
     tags: ["Web Platform", "Product UX", "Commercial", "Teams"],
     href: "https://mgindusol.metadatape.com",
-    scene: "quotes",
-    sceneAlt:
-      "Animated illustration of Cotix360: a quote with line items, a margin control, and a total adding up.",
+    clip: "cotix",
+    tech: "Rive",
+    clipAlt:
+      "Screen recording of the Cotix360 sign-in: a verification step beside an animated polar bear character in a red scarf.",
   },
   {
     index: "03",
@@ -91,9 +96,9 @@ export const PROJECTS: readonly Project[] = [
     status: "Private",
     tags: ["Dashboards", "Data viz", "Components", "Admin UI"],
     href: "https://sales.metadatape.com",
-    scene: "dashboard",
-    sceneAlt:
-      "Animated illustration of Xintra: a sales dashboard with KPI tiles, a trend chart, and a progress gauge.",
+    clip: "xintra",
+    clipAlt:
+      "Screen recording of the Xintra sign-in: a sales summary and verification step beside a yeti avatar greeting the user.",
   },
   {
     index: "04",
@@ -104,9 +109,9 @@ export const PROJECTS: readonly Project[] = [
     status: "Live",
     tags: ["Bagisto", "Ecommerce", "Multi-vendor", "Storefront"],
     href: "https://metadatape.com",
-    scene: "store",
-    sceneAlt:
-      "Animated illustration of Marketo: a storefront with a product grid and an item being added to the cart.",
+    clip: "marketo",
+    clipAlt:
+      "Screen recording of the Metadatape Store home page: a hero for production-ready templates with an animated logo and category carousel.",
   },
   {
     index: "05",
@@ -117,9 +122,10 @@ export const PROJECTS: readonly Project[] = [
     status: "Live",
     tags: ["Photography", "Galleries", "Portfolios", "Delivery"],
     href: "https://admin.metadatape.com",
-    scene: "gallery",
-    sceneAlt:
-      "Animated illustration of Pixitor: a photo gallery grid with one photo lifted out and a download button.",
+    clip: "pixitor",
+    tech: "GSAP · Three.js",
+    clipAlt:
+      "Screen recording of the Pixitor private gallery page: a token access form beside an illustrated photo frame and a 3D knot.",
   },
 ]
 

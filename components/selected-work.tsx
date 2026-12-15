@@ -112,10 +112,12 @@ function ProjectCard({
           {/* Square media stacked on top below md; fills the left half at md+. */}
           <div className="relative aspect-square overflow-hidden border-b border-hairline md:border-r md:border-b-0">
             <ProjectScene
-              scene={project.scene}
+              clip={project.clip}
+              host={project.href ? new URL(project.href).host : project.title}
+              tech={project.tech}
               play={isActive}
               reduceMotion={reduceMotion}
-              label={project.sceneAlt}
+              label={project.clipAlt}
             />
           </div>
 
