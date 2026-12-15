@@ -10,12 +10,16 @@ import {
   igniteProgress,
   trackPointer,
 } from "@/lib/plume-geometry"
+import { STACK_ICONS } from "@/lib/stack-icons"
 
 // Animated layer for the smoke/ink plume rising from the cap in
 // contact-cover-image.png: a few slow motes and the odd glint, kept sparse so
 // it stays an accent. The canvas bitmap keeps the photo's aspect ratio and
 // gets the same object-fit/object-position classes as the <Image>, so the
 // browser maps it exactly like the photo: we draw in photo pixel coordinates.
+//
+// Now and then a larger bubble rises with the mark of one of the technologies
+// from the Stack section inside it, drawn in the same ink tone as the plume.
 
 // Top of the cap, where the plume starts (photo px).
 const SOURCE = { x: 790, y: 640, rx: 170, ry: 36 }
@@ -49,6 +53,29 @@ type Ember = {
   phase: number
   color: string
 }
+
+// A larger bubble carrying a stack icon.
+type Bubble = {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  /** Natural drift; the pointer's push relaxes back to it. */
+  bx: number
+  /** Radius in photo px. */
+  r: number
+  life: number
+  age: number
+  phase: number
+  icon: Path2D
+}
+
+// Seconds between bubbles, and how many may be on screen at once.
+const BUBBLE_EVERY = 2.4
+const BUBBLE_MAX = 5
+// Bubble radius on screen, in CSS px (converted to photo px per breakpoint).
+const BUBBLE_RADIUS = { min: 15, max: 23 }
+const INK = "96,54,22"
 
 type Twinkle = { x: number; y: number; age: number; life: number; r: number }
 
@@ -88,6 +115,24 @@ function spawnEmber(): Ember {
   }
 }
 
+function spawnBubble(icon: Path2D, r: number): Bubble {
+  // Up-and-to-the-right along the plume, slower than the motes.
+  const angle = (rand(-98, -52) * Math.PI) / 180
+  const speed = rand(24, 40)
+  return {
+    x: SOURCE.x + rand(-0.6, 0.9) * SOURCE.rx,
+    y: SOURCE.y - r - rand(10, 60),
+    vx: Math.cos(angle) * speed,
+    bx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    r,
+    life: rand(11, 15),
+    age: 0,
+    phase: rand(0, Math.PI * 2),
+    icon,
+  }
+}
+
 function spawnTwinkle(): Twinkle | null {
   for (let tries = 0; tries < 12; tries++) {
     const x = rand(360, 1700)
@@ -124,6 +169,8 @@ export function PlumeEmbers({ className }: { className?: string }) {
     if (!canvas || !ctx || prefersReducedMotion) return
 
     let scale = 0.5
+    // CSS px per photo px, to size the bubbles in screen terms.
+    let cssScale = 0.5
     const resize = () => {
       // Bitmap resolution ≈ how big the photo is drawn on screen (cover).
       const cover = Math.max(
@@ -131,6 +178,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
         canvas.clientHeight / IMG_H
       )
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      cssScale = cover || 0.5
       scale = Math.min(1, Math.max(0.3, cover * dpr))
       canvas.width = Math.round(IMG_W * scale)
       canvas.height = Math.round(IMG_H * scale)
@@ -141,6 +189,22 @@ export function PlumeEmbers({ className }: { className?: string }) {
 
     const embers: Ember[] = []
     const twinkles: Twinkle[] = []
+    const bubbles: Bubble[] = []
+    const icons = STACK_ICONS.map((icon) => new Path2D(icon.path))
+    // Shuffled deck, so every icon shows once before any repeats.
+    let deck: Path2D[] = []
+    const nextIcon = (): Path2D => {
+      if (!deck.length) {
+        deck = [...icons]
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1))
+          ;[deck[i], deck[j]] = [deck[j], deck[i]]
+        }
+      }
+      return deck.pop() as Path2D
+    }
+    // First bubble shortly after the plume comes into view.
+    let bubbleAcc = 0.6
     let spawnAcc = 0
     let twinkleAcc = 0
     let last = performance.now()
@@ -164,6 +228,15 @@ export function PlumeEmbers({ className }: { className?: string }) {
       while (spawnAcc >= 1 && embers.length < 36) {
         embers.push(spawnEmber())
         spawnAcc -= 1
+      }
+      // Bubbles only once the plume is in view, at a steady, unhurried pace.
+      if (ignite > 0.35) bubbleAcc += dt / BUBBLE_EVERY
+      if (bubbleAcc >= 1) {
+        bubbleAcc = 0
+        if (bubbles.length < BUBBLE_MAX) {
+          const r = rand(BUBBLE_RADIUS.min, BUBBLE_RADIUS.max) / cssScale
+          bubbles.push(spawnBubble(nextIcon(), r))
+        }
       }
       twinkleAcc += dt * 0.7
       while (twinkleAcc >= 1) {
@@ -234,6 +307,58 @@ export function PlumeEmbers({ className }: { className?: string }) {
         ctx.beginPath()
         ctx.arc(e.x, e.y, r, 0, Math.PI * 2)
         ctx.fill()
+      }
+
+      // Stack bubbles: a thin ring, a veil of paper, and the mark in ink.
+      for (let i = bubbles.length - 1; i >= 0; i--) {
+        const b = bubbles[i]
+        b.age += dt
+        if (b.age >= b.life) {
+          bubbles.splice(i, 1)
+          continue
+        }
+        if (pointer) {
+          const dx = b.x - pointer.x
+          const dy = b.y - pointer.y
+          const d2 = dx * dx + dy * dy
+          if (d2 < 300 * 300) {
+            const d = Math.sqrt(d2) + 1
+            const push = (1 - d / 300) * 220 * dt
+            b.vx += (dx / d) * push
+            b.vy += (dy / d) * push
+          }
+        }
+        b.vx += (b.bx - b.vx) * Math.min(1, 0.8 * dt)
+        b.x += (b.vx + Math.sin(time * 0.7 + b.phase) * 8) * dt
+        b.y += b.vy * dt
+        const t = b.age / b.life
+        // Ease in over the first 12%, out over the last 30%.
+        const fadeIn = Math.min(1, t / 0.12)
+        const fadeOut = Math.min(1, (1 - t) / 0.3)
+        const alpha = fadeIn * fadeIn * (3 - 2 * fadeIn) * fadeOut
+        const r = b.r * (0.82 + 0.18 * fadeIn)
+
+        ctx.fillStyle = `rgba(250,243,233,${alpha * 0.7})`
+        ctx.beginPath()
+        ctx.arc(b.x, b.y, r, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.lineWidth = 1.2 / cssScale
+        ctx.strokeStyle = `rgba(201,116,31,${alpha * 0.7})`
+        ctx.stroke()
+        // Soft highlight on the upper-left rim.
+        ctx.strokeStyle = `rgba(255,255,255,${alpha * 0.7})`
+        ctx.beginPath()
+        ctx.arc(b.x, b.y, r * 0.8, Math.PI * 1.08, Math.PI * 1.42)
+        ctx.stroke()
+
+        // The mark, 24×24 path data scaled to ~half the bubble.
+        const k = (r * 1.02) / 24
+        ctx.save()
+        ctx.translate(b.x - 12 * k, b.y - 12 * k)
+        ctx.scale(k, k)
+        ctx.fillStyle = `rgba(${INK},${alpha * 0.95})`
+        ctx.fill(b.icon)
+        ctx.restore()
       }
 
       // Twinkling sparks inside the plume.
