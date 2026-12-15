@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { motion, useReducedMotion } from "motion/react"
 import {
@@ -13,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { SectionShell } from "@/components/section-shell"
+import { ProjectScene } from "@/components/widgets/project-scenes"
 import { PROJECTS, type Project } from "@/lib/content"
 import { REVEAL_EASE } from "@/lib/motion"
 import { cn } from "@/lib/utils"
@@ -111,12 +111,11 @@ function ProjectCard({
         <div className="relative z-10 grid h-full grid-cols-1 md:grid-cols-2">
           {/* Square media stacked on top below md; fills the left half at md+. */}
           <div className="relative aspect-square overflow-hidden border-b border-hairline md:border-r md:border-b-0">
-            <Image
-              src={project.image}
-              alt={project.imageAlt}
-              fill
-              sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-              className="object-cover"
+            <ProjectScene
+              scene={project.scene}
+              play={isActive}
+              reduceMotion={reduceMotion}
+              label={project.sceneAlt}
             />
           </div>
 
@@ -153,10 +152,12 @@ function ProjectCard({
               {project.href && (
                 <Link
                   href={project.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   tabIndex={isActive ? undefined : -1}
                   className="group/link inline-flex items-center gap-2 border-b border-transparent pb-0.5 text-sm font-medium text-ink transition-[gap,border-color] hover:gap-3 hover:border-ink"
                 >
-                  {t("View case study")}
+                  {t("Visit live site")}
                   <ArrowUpRightIcon
                     size={14}
                     weight="bold"

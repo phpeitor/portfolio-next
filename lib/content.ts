@@ -47,10 +47,12 @@ export type Project = {
   year: string
   status: string
   tags: readonly string[]
-  /** Case study / live URL. Omit until one exists — the card hides the link. */
+  /** Live URL. Omit until one exists — the card hides the link. */
   href?: string
-  image: string
-  imageAlt: string
+  /** Coded illustration shown on the card (components/widgets/project-scenes.tsx). */
+  scene: "dataset" | "quotes" | "dashboard" | "store" | "gallery"
+  /** Text alternative for the illustration. */
+  sceneAlt: string
 }
 
 export const PROJECTS: readonly Project[] = [
@@ -62,9 +64,10 @@ export const PROJECTS: readonly Project[] = [
     year: "2026",
     status: "Live · v1.2",
     tags: ["Data platform", "Dashboards", "API", "B2B"],
-    image: "/assets/projects/dataset-report.png?v=2",
-    imageAlt:
-      "Dataset Report UI showing a \"Create a new chart\" screen: a dataset picker, a list of chart categories, and a gallery of chart types.",
+    href: "https://dataset.metadatape.com",
+    scene: "dataset",
+    sceneAlt:
+      "Animated illustration of Dataset Report: a chart builder with a list of chart types and a bar chart with a trend line.",
   },
   {
     index: "02",
@@ -74,9 +77,10 @@ export const PROJECTS: readonly Project[] = [
     year: "2025",
     status: "Live",
     tags: ["Web Platform", "Product UX", "Commercial", "Teams"],
-    image: "/assets/projects/cotix360.png?v=2",
-    imageAlt:
-      "Cotix360 UI showing a commercial recipe with its item table, cost totals, and a sidebar for quotes, recipes, and templates.",
+    href: "https://mgindusol.metadatape.com",
+    scene: "quotes",
+    sceneAlt:
+      "Animated illustration of Cotix360: a quote with line items, a margin control, and a total adding up.",
   },
   {
     index: "03",
@@ -86,9 +90,10 @@ export const PROJECTS: readonly Project[] = [
     year: "2024",
     status: "Private",
     tags: ["Dashboards", "Data viz", "Components", "Admin UI"],
-    image: "/assets/projects/xintra-elephpant.png?v=2",
-    imageAlt:
-      "Xintra dashboard UI showing sales KPIs, order statistics, top-selling categories, and recent activity panels.",
+    href: "https://sales.metadatape.com",
+    scene: "dashboard",
+    sceneAlt:
+      "Animated illustration of Xintra: a sales dashboard with KPI tiles, a trend chart, and a progress gauge.",
   },
   {
     index: "04",
@@ -98,9 +103,10 @@ export const PROJECTS: readonly Project[] = [
     year: "2024",
     status: "Live",
     tags: ["Bagisto", "Ecommerce", "Multi-vendor", "Storefront"],
-    image: "/assets/projects/marketo-ecommerce.png?v=2",
-    imageAlt:
-      "E-commerce platform UI showing a product listing with a vertical menu, product cards, and a product detail panel with images, description, and reviews.",
+    href: "https://metadatape.com",
+    scene: "store",
+    sceneAlt:
+      "Animated illustration of Marketo: a storefront with a product grid and an item being added to the cart.",
   },
   {
     index: "05",
@@ -110,9 +116,10 @@ export const PROJECTS: readonly Project[] = [
     year: "2023",
     status: "Live",
     tags: ["Photography", "Galleries", "Portfolios", "Delivery"],
-    image: "/assets/projects/pixitor-media.png?v=2",
-    imageAlt:
-      "Pixitor UI showing a client photo gallery with six photos in a grid and download controls.",
+    href: "https://admin.metadatape.com",
+    scene: "gallery",
+    sceneAlt:
+      "Animated illustration of Pixitor: a photo gallery grid with one photo lifted out and a download button.",
   },
 ]
 
