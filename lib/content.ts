@@ -305,6 +305,9 @@ export const WHATSAPP_URL = "https://wa.me/51942890820"
 export const MEETING_BASE_URL = "https://meet.jit.si"
 // The developer's timezone, shown next to the visitor's own time.
 export const STUDIO_TIMEZONE = "America/Lima"
+// Intro calls must start and end inside these hours, in STUDIO_TIMEZONE.
+export const STUDIO_HOURS = { open: "09:00", close: "20:00" } as const
+export const INTRO_MINUTES = 20
 
 export const FOOTER_COLUMNS = [
   {

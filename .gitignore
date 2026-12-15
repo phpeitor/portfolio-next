@@ -42,3 +42,6 @@ pnpm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# runtime data (intro reservations: holds visitor names)
+/data/
