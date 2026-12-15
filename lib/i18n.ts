@@ -143,7 +143,7 @@ const ES: Record<string, string> = {
   "Design the smallest useful product": "Diseñar el producto útil más pequeño",
   "Build with production architecture": "Construir con arquitectura de producción",
   "Refine until it feels effortless": "Refinar hasta que se sienta natural",
-  "View case study": "Ver caso de estudio",
+  "Visit live site": "Visitar el sitio",
   Live: "Activo",
   Private: "Privado",
   "saved": "guardado",

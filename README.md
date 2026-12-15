@@ -1,7 +1,7 @@
 # Portfolio Next 🔌
 
 [![Next.js 16](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=nextdotjs)](https://nextjs.org)
-[![forthebadge](https://forthebadge.com/badges/built-with-love.svg)](https://www.linkedin.com/in/drphp/)
+[![forthebadge](https://raw.githubusercontent.com/phpeitor/calendify/main/images/built-with-love.svg)](https://www.linkedin.com/in/drphp/)
 
 <a href="https://amvsoft.metadatape.com/assets/hero-night-video.mp4">
     <img src="./public/assets/hero-night-preview.gif" alt="Hero del portfolio en modo nocturno" width="720">

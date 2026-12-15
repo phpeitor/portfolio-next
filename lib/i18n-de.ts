@@ -126,7 +126,7 @@ export const DE: Record<string, string> = {
   "Design the smallest useful product": "Das kleinste nützliche Produkt entwerfen",
   "Build with production architecture": "Mit Produktionsarchitektur bauen",
   "Refine until it feels effortless": "Verfeinern, bis es mühelos wirkt",
-  "View case study": "Fallstudie ansehen",
+  "Visit live site": "Live-Seite besuchen",
   Live: "Live",
   Private: "Privat",
   saved: "gespeichert",

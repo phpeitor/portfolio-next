@@ -47,10 +47,15 @@ export type Project = {
   year: string
   status: string
   tags: readonly string[]
-  /** Case study / live URL. Omit until one exists — the card hides the link. */
+  /** Live URL. Omit until one exists — the card hides the link. */
   href?: string
-  image: string
-  imageAlt: string
+  /** Screen recording of the live site shown on the card:
+   *  public/assets/projects/<clip>.mp4 + .jpg poster. */
+  clip: string
+  /** Animation tech the site itself uses, shown on a chip over the clip. */
+  tech?: string
+  /** Text alternative for the recording. */
+  clipAlt: string
 }
 
 export const PROJECTS: readonly Project[] = [
@@ -62,9 +67,11 @@ export const PROJECTS: readonly Project[] = [
     year: "2026",
     status: "Live · v1.2",
     tags: ["Data platform", "Dashboards", "API", "B2B"],
-    image: "/assets/projects/dataset-report.png?v=2",
-    imageAlt:
-      "Dataset Report UI showing a \"Create a new chart\" screen: a dataset picker, a list of chart categories, and a gallery of chart types.",
+    href: "https://dataset.metadatape.com",
+    clip: "dataset",
+    tech: "Rive",
+    clipAlt:
+      "Screen recording of the Dataset Report sign-in: a chart-building verification step beside an animated avatar on a dark blue panel.",
   },
   {
     index: "02",
@@ -74,9 +81,11 @@ export const PROJECTS: readonly Project[] = [
     year: "2025",
     status: "Live",
     tags: ["Web Platform", "Product UX", "Commercial", "Teams"],
-    image: "/assets/projects/cotix360.png?v=2",
-    imageAlt:
-      "Cotix360 UI showing a commercial recipe with its item table, cost totals, and a sidebar for quotes, recipes, and templates.",
+    href: "https://mgindusol.metadatape.com",
+    clip: "cotix",
+    tech: "Rive",
+    clipAlt:
+      "Screen recording of the Cotix360 sign-in: a verification step beside an animated polar bear character in a red scarf.",
   },
   {
     index: "03",
@@ -86,9 +95,10 @@ export const PROJECTS: readonly Project[] = [
     year: "2024",
     status: "Private",
     tags: ["Dashboards", "Data viz", "Components", "Admin UI"],
-    image: "/assets/projects/xintra-elephpant.png?v=2",
-    imageAlt:
-      "Xintra dashboard UI showing sales KPIs, order statistics, top-selling categories, and recent activity panels.",
+    href: "https://sales.metadatape.com",
+    clip: "xintra",
+    clipAlt:
+      "Screen recording of the Xintra sign-in: a sales summary and verification step beside a yeti avatar greeting the user.",
   },
   {
     index: "04",
@@ -98,9 +108,10 @@ export const PROJECTS: readonly Project[] = [
     year: "2024",
     status: "Live",
     tags: ["Bagisto", "Ecommerce", "Multi-vendor", "Storefront"],
-    image: "/assets/projects/marketo-ecommerce.png?v=2",
-    imageAlt:
-      "E-commerce platform UI showing a product listing with a vertical menu, product cards, and a product detail panel with images, description, and reviews.",
+    href: "https://metadatape.com",
+    clip: "marketo",
+    clipAlt:
+      "Screen recording of the Metadatape Store home page: a hero for production-ready templates with an animated logo and category carousel.",
   },
   {
     index: "05",
@@ -110,9 +121,11 @@ export const PROJECTS: readonly Project[] = [
     year: "2023",
     status: "Live",
     tags: ["Photography", "Galleries", "Portfolios", "Delivery"],
-    image: "/assets/projects/pixitor-media.png?v=2",
-    imageAlt:
-      "Pixitor UI showing a client photo gallery with six photos in a grid and download controls.",
+    href: "https://admin.metadatape.com",
+    clip: "pixitor",
+    tech: "GSAP · Three.js",
+    clipAlt:
+      "Screen recording of the Pixitor private gallery page: a token access form beside an illustrated photo frame and a 3D knot.",
   },
 ]
 
