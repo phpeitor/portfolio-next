@@ -1,6 +1,7 @@
  "use client"
 
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 
 import { SectionShell } from "@/components/section-shell"
 import { FOOTER_COLUMNS } from "@/lib/content"
@@ -8,6 +9,8 @@ import { useLanguage } from "@/components/language-provider"
 import { getCurrentQuarter } from "@/lib/availability"
 
 export function SiteFooter(): React.ReactElement {
+  // Section links only work on the home page; elsewhere (404) go there first.
+  const base = usePathname() === "/" ? "" : "/"
   const { t } = useLanguage()
   const year = new Date().getFullYear()
   return (
@@ -36,7 +39,7 @@ export function SiteFooter(): React.ReactElement {
                 {col.links.map(([label, href]) => (
                   <li key={label}>
                     <Link
-                      href={href}
+                      href={href.startsWith("#") ? `${base}${href}` : href}
                       {...(href.startsWith("http")
                         ? { target: "_blank", rel: "noopener noreferrer" }
                         : {})}
