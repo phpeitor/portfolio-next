@@ -155,6 +155,7 @@ export const DE: Record<string, string> = {
   "Server & data": "Server & Daten",
   "AI & workflows": "KI & Workflows",
   "Infra": "Infrastruktur",
+  "Enter the token to continue.": "Gib das Token ein, um fortzufahren.",
   "Hide token": "Token verbergen",
   "Show token": "Token anzeigen",
   "Next 7 days": "Nächste 7 Tage",

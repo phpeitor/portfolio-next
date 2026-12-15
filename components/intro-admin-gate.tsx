@@ -37,6 +37,17 @@ export function IntroAdminGate({
   const { t } = useLanguage()
   const [live, setLive] = React.useState(false)
   const [shown, setShown] = React.useState(false)
+  const inputRef = React.useRef<HTMLInputElement>(null)
+  // Submitted with nothing in it.
+  const [empty, setEmpty] = React.useState(false)
+  // Typing again clears the last error until the next submit.
+  const [edited, setEdited] = React.useState(false)
+  const message = empty
+    ? t("Enter the token to continue.")
+    : edited
+      ? ""
+      : error
+  const invalid = message !== ""
 
   return (
     <main className="relative isolate flex min-h-svh items-end overflow-hidden bg-[#eeded2] side:items-center">
@@ -80,33 +91,48 @@ export function IntroAdminGate({
 
           <form
             className="mt-8"
+            noValidate
             onSubmit={(event) => {
               event.preventDefault()
               const value = new FormData(event.currentTarget).get("token")
-              onSubmit(typeof value === "string" ? value.trim() : "")
+              const token = typeof value === "string" ? value.trim() : ""
+              setEmpty(!token)
+              setEdited(false)
+              inputRef.current?.focus()
+              if (token) onSubmit(token)
             }}
           >
             <label
               htmlFor="admin-token"
-              className="text-sm font-medium text-ink"
+              className={cn(
+                "text-sm font-medium transition-colors",
+                invalid ? "text-destructive" : "text-ink"
+              )}
             >
               {t("Admin token")}
             </label>
             <div
               className={cn(
-                "mt-2 flex h-14 items-center gap-1 rounded-xl border bg-surface-card pr-1.5 pl-4 shadow-[0_18px_40px_-24px_rgba(96,54,22,0.55)] transition-[border-color,box-shadow] focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15",
-                error ? "border-primary" : "border-transparent"
+                "mt-2 flex h-14 items-center gap-1 rounded-xl border bg-surface-card pr-1.5 pl-4 shadow-[0_18px_40px_-24px_rgba(96,54,22,0.55)] transition-[border-color,box-shadow] focus-within:ring-4",
+                invalid
+                  ? "border-destructive focus-within:ring-destructive/15"
+                  : "border-transparent focus-within:border-primary focus-within:ring-primary/15"
               )}
             >
               <input
+                ref={inputRef}
                 id="admin-token"
                 name="token"
                 type={shown ? "text" : "password"}
                 autoComplete="off"
                 spellCheck={false}
                 autoFocus
-                required
-                aria-invalid={error ? true : undefined}
+                aria-required
+                aria-invalid={invalid || undefined}
+                onChange={() => {
+                  setEmpty(false)
+                  setEdited(true)
+                }}
                 aria-describedby="admin-token-error"
                 className="h-full min-w-0 flex-1 bg-transparent font-mono text-[15px] text-ink outline-none"
               />
@@ -130,9 +156,9 @@ export function IntroAdminGate({
             <p
               id="admin-token-error"
               aria-live="polite"
-              className="mt-3 min-h-5 text-sm text-primary-active"
+              className="mt-3 min-h-5 text-sm font-medium text-destructive"
             >
-              {error}
+              {message}
             </p>
           </form>
         </motion.div>

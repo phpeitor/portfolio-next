@@ -172,6 +172,7 @@ const ES: Record<string, string> = {
   "Server & data": "Servidor y datos",
   "AI & workflows": "IA y flujos",
   "Infra": "Infraestructura",
+  "Enter the token to continue.": "Ingresa el token para continuar.",
   "Hide token": "Ocultar token",
   "Show token": "Mostrar token",
   "Next 7 days": "Próximos 7 días",
