@@ -229,6 +229,49 @@ export const STACK_PANES = [
   },
 ] as const
 
+// components/stack.tsx — second flow on the same canvas (Laravel + API
+// Platform). Same shape as STACK_PANES; pane count and order must match.
+export const LARAVEL_PANES = [
+  {
+    title: "API layer",
+    items: [
+      ["Laravel", "framework"],
+      ["API Platform", "rest · graphql"],
+      ["PHP", "language"],
+      ["OpenAPI / Swagger", "docs"],
+      ["JSON-LD / Hydra", "format"],
+    ],
+  },
+  {
+    title: "Data & domain",
+    items: [
+      ["Eloquent ORM", "data"],
+      ["PostgreSQL / MySQL", "database"],
+      ["Redis", "cache"],
+      ["Migrations", "schema"],
+      ["Validation", "rules"],
+    ],
+  },
+  {
+    title: "Auth & async",
+    items: [
+      ["Sanctum", "auth"],
+      ["Policies", "access"],
+      ["Queues / Horizon", "jobs"],
+      ["Scheduler", "cron"],
+    ],
+  },
+  {
+    title: "Delivery",
+    items: [
+      ["Pest / PHPUnit", "tests"],
+      ["Docker", "runtime"],
+      ["Nginx / PHP-FPM", "server"],
+      ["GitHub Actions", "ci"],
+    ],
+  },
+] as const
+
 // --- About ----------------------------------------------------------------
 // components/contact.tsx (About band) — the meta definition list. [key, value].
 export const ABOUT_META = [

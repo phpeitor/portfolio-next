@@ -172,6 +172,13 @@ const ES: Record<string, string> = {
   "Server & data": "Servidor y datos",
   "AI & workflows": "IA y flujos",
   "Infra": "Infraestructura",
+  "Workflow": "Flujo",
+  "New resource": "Nuevo recurso",
+  "Production API": "API en producción",
+  "API layer": "Capa de API",
+  "Data & domain": "Datos y dominio",
+  "Auth & async": "Autenticación y colas",
+  "Delivery": "Entrega",
 }
 
 const DICTIONARIES: Record<Language, Record<string, string>> = { en: {}, es: ES, de: DE }
