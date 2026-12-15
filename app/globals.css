@@ -265,6 +265,12 @@
   to { transform: scaleY(1); }
 }
 
+/* Approach: countdown rule of the active step. */
+@keyframes approach-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 /* Reduced-motion safety net (WCAG 2.3.3). JS-driven reveals additionally
    gate on useReducedMotion(); this neutralizes CSS-driven motion globally. */
 @media (prefers-reduced-motion: reduce) {
