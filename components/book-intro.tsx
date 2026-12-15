@@ -19,7 +19,14 @@ import {
   WHATSAPP_URL,
 } from "@/lib/content"
 import { INTL_LOCALES } from "@/lib/i18n"
-import { SLOT_MINUTES, isBookable, nearestBookable } from "@/lib/intro-rules"
+import {
+  SLOT_MINUTES,
+  isBookable,
+  nearestBookable,
+  parsePick,
+  toDateInput,
+  toTimeInput,
+} from "@/lib/intro-rules"
 import { cn } from "@/lib/utils"
 
 /*
@@ -42,24 +49,6 @@ import { cn } from "@/lib/utils"
 
 const FIELD =
   "h-10 w-full rounded-md border border-hairline-strong bg-canvas px-3 text-sm text-ink outline-none transition-colors placeholder:text-muted-soft focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20"
-
-const pad = (n: number): string => String(n).padStart(2, "0")
-
-/** yyyy-mm-dd in the visitor's own calendar. */
-function toDateInput(ms: number): string {
-  const date = new Date(ms)
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
-/** hh:mm in the visitor's own clock. */
-function toTimeInput(ms: number): string {
-  const date = new Date(ms)
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
-function parsePick(day: string, time: string): number {
-  return day && time ? new Date(`${day}T${time}`).getTime() : NaN
-}
 
 async function fetchTaken(): Promise<number[]> {
   const response = await fetch("/api/intro", { cache: "no-store" })

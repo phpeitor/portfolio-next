@@ -76,6 +76,26 @@ export function nearestBookable(
   return at
 }
 
+// --- <input type="date|time"> helpers (the device's own clock) -------------
+const pad = (n: number): string => String(n).padStart(2, "0")
+
+/** yyyy-mm-dd in the device's calendar. */
+export function toDateInput(ms: number): string {
+  const date = new Date(ms)
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/** hh:mm in the device's clock. */
+export function toTimeInput(ms: number): string {
+  const date = new Date(ms)
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/** Epoch ms for a date + time input pair; NaN while either is empty. */
+export function parsePick(day: string, time: string): number {
+  return day && time ? new Date(`${day}T${time}`).getTime() : NaN
+}
+
 export function isBookable(
   ms: number,
   nowMs: number,
