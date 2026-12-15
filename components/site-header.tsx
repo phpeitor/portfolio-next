@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { ListIcon, XIcon } from "@phosphor-icons/react"
 
@@ -62,6 +63,8 @@ const VARIANT_STYLES: Record<
 export function SiteHeader(): React.ReactElement {
   const { language, setLanguage, t } = useLanguage()
   const prefersReducedMotion = useReducedMotion()
+  // Section links only work on the home page; elsewhere (404) go there first.
+  const base = usePathname() === "/" ? "" : "/"
   const [menuOpen, setMenuOpen] = React.useState(false)
   // Overlay while the hero is on screen (cream type over the video), solid once
   // the hero scrolls past (ink type on a blurred canvas bar). The page renders
@@ -138,7 +141,7 @@ export function SiteHeader(): React.ReactElement {
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
-              href={link.href}
+              href={`${base}${link.href}`}
               className={cn(
                 "relative transition-colors after:absolute after:-bottom-1 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 hover:after:scale-x-100",
                 styles.navLink
@@ -153,7 +156,7 @@ export function SiteHeader(): React.ReactElement {
         <div className="flex items-center gap-3">
           {/* Talk CTA — desktop only; on mobile it lives inside the menu. */}
           <Link
-            href="#contact"
+            href={`${base}#contact`}
             className={cn(
               "hidden h-9 items-center gap-2 rounded-full border px-4 text-[13px] transition-colors md:inline-flex",
               styles.action
@@ -250,7 +253,7 @@ export function SiteHeader(): React.ReactElement {
               {NAV_LINKS.map((link) => (
                 <Link
                   key={link.href}
-                  href={link.href}
+                  href={`${base}${link.href}`}
                   onClick={() => setMenuOpen(false)}
                   className={cn(
                     "block rounded-lg px-4 py-3 text-[15px] transition-colors",
@@ -267,7 +270,7 @@ export function SiteHeader(): React.ReactElement {
               />
 
               <Link
-                href="#contact"
+                href={`${base}#contact`}
                 onClick={() => setMenuOpen(false)}
                 className={cn(
                   "flex items-center gap-2 rounded-lg px-4 py-3 text-[15px] transition-colors",

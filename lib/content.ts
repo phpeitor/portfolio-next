@@ -300,6 +300,15 @@ export const ABOUT_META = [
 // WhatsApp for "Start a conversation" / "Start a project".
 export const WHATSAPP_URL = "https://wa.me/51942890820"
 
+// components/book-intro.tsx — "Book a 20-min intro". Any path under this
+// address is its own meeting room, so a unique link needs no API or account.
+export const MEETING_BASE_URL = "https://meet.jit.si"
+// The developer's timezone, shown next to the visitor's own time.
+export const STUDIO_TIMEZONE = "America/Lima"
+// Intro calls must start and end inside these hours, in STUDIO_TIMEZONE.
+export const STUDIO_HOURS = { open: "09:00", close: "20:00" } as const
+export const INTRO_MINUTES = 20
+
 export const FOOTER_COLUMNS = [
   {
     title: "Site",

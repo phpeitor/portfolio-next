@@ -10,11 +10,16 @@ import {
   igniteProgress,
   trackPointer,
 } from "@/lib/plume-geometry"
+import { STACK_ICONS } from "@/lib/stack-icons"
 
 // Animated layer for the smoke/ink plume rising from the cap in
-// contact-cover-image.png. The canvas bitmap keeps the photo's aspect ratio and
+// contact-cover-image.png: a few slow motes and the odd glint, kept sparse so
+// it stays an accent. The canvas bitmap keeps the photo's aspect ratio and
 // gets the same object-fit/object-position classes as the <Image>, so the
 // browser maps it exactly like the photo: we draw in photo pixel coordinates.
+//
+// Now and then a larger bubble rises with the mark of one of the technologies
+// from the Stack section inside it, drawn in the same ink tone as the plume.
 
 // Top of the cap, where the plume starts (photo px).
 const SOURCE = { x: 790, y: 640, rx: 170, ry: 36 }
@@ -49,6 +54,29 @@ type Ember = {
   color: string
 }
 
+// A larger bubble carrying a stack icon.
+type Bubble = {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  /** Natural drift; the pointer's push relaxes back to it. */
+  bx: number
+  /** Radius in photo px. */
+  r: number
+  life: number
+  age: number
+  phase: number
+  icon: Path2D
+}
+
+// Seconds between bubbles, and how many may be on screen at once.
+const BUBBLE_EVERY = 2.4
+const BUBBLE_MAX = 5
+// Bubble radius on screen, in CSS px (converted to photo px per breakpoint).
+const BUBBLE_RADIUS = { min: 15, max: 23 }
+const INK = "96,54,22"
+
 type Twinkle = { x: number; y: number; age: number; life: number; r: number }
 
 function inPolygon(x: number, y: number, poly: [number, number][]): boolean {
@@ -72,18 +100,36 @@ function spawnEmber(): Ember {
   const d = Math.sqrt(Math.random())
   // Mostly up-and-to-the-right, like the plume; some drift up-left.
   const angle = ((rand(-105, -38) * Math.PI) / 180) as number
-  const speed = rand(55, 130)
+  const speed = rand(26, 58)
   return {
     x: SOURCE.x + Math.cos(a) * SOURCE.rx * d,
     y: SOURCE.y + Math.sin(a) * SOURCE.ry * d,
     vx: Math.cos(angle) * speed,
     bx: Math.cos(angle) * speed,
     vy: Math.sin(angle) * speed,
-    r: rand(2.2, 6),
-    life: rand(3.2, 6.5),
+    r: rand(1.6, 3.8),
+    life: rand(5, 9),
     age: 0,
     phase: rand(0, Math.PI * 2),
     color: COLORS[Math.floor(Math.random() * COLORS.length)],
+  }
+}
+
+function spawnBubble(icon: Path2D, r: number): Bubble {
+  // Up-and-to-the-right along the plume, slower than the motes.
+  const angle = (rand(-98, -52) * Math.PI) / 180
+  const speed = rand(24, 40)
+  return {
+    x: SOURCE.x + rand(-0.6, 0.9) * SOURCE.rx,
+    y: SOURCE.y - r - rand(10, 60),
+    vx: Math.cos(angle) * speed,
+    bx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    r,
+    life: rand(11, 15),
+    age: 0,
+    phase: rand(0, Math.PI * 2),
+    icon,
   }
 }
 
@@ -92,7 +138,7 @@ function spawnTwinkle(): Twinkle | null {
     const x = rand(360, 1700)
     const y = rand(0, 880)
     if (inPolygon(x, y, PLUME)) {
-      return { x, y, age: 0, life: rand(0.9, 1.8), r: rand(7, 16) }
+      return { x, y, age: 0, life: rand(1.8, 3.2), r: rand(5, 10) }
     }
   }
   return null
@@ -113,7 +159,18 @@ function drawStar(
   ctx.fill()
 }
 
-export function PlumeEmbers({ className }: { className?: string }) {
+type Props = {
+  className?: string
+  /** Seconds between stack bubbles, and how many may be up at once. */
+  bubbleEvery?: number
+  bubbleMax?: number
+}
+
+export function PlumeEmbers({
+  className,
+  bubbleEvery = BUBBLE_EVERY,
+  bubbleMax = BUBBLE_MAX,
+}: Props) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   const prefersReducedMotion = useReducedMotion()
 
@@ -123,6 +180,8 @@ export function PlumeEmbers({ className }: { className?: string }) {
     if (!canvas || !ctx || prefersReducedMotion) return
 
     let scale = 0.5
+    // CSS px per photo px, to size the bubbles in screen terms.
+    let cssScale = 0.5
     const resize = () => {
       // Bitmap resolution ≈ how big the photo is drawn on screen (cover).
       const cover = Math.max(
@@ -130,6 +189,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
         canvas.clientHeight / IMG_H
       )
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      cssScale = cover || 0.5
       scale = Math.min(1, Math.max(0.3, cover * dpr))
       canvas.width = Math.round(IMG_W * scale)
       canvas.height = Math.round(IMG_H * scale)
@@ -140,6 +200,24 @@ export function PlumeEmbers({ className }: { className?: string }) {
 
     const embers: Ember[] = []
     const twinkles: Twinkle[] = []
+    const bubbles: Bubble[] = []
+    const icons = STACK_ICONS.map((icon) => new Path2D(icon.path))
+    // Shuffled deck, so every icon shows once before any repeats.
+    let deck: Path2D[] = []
+    const nextIcon = (): Path2D => {
+      if (!deck.length) {
+        // Skip the marks still on screen, so none shows up twice at once.
+        const up = new Set(bubbles.map((bubble) => bubble.icon))
+        deck = icons.filter((icon) => !up.has(icon))
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1))
+          ;[deck[i], deck[j]] = [deck[j], deck[i]]
+        }
+      }
+      return deck.pop() as Path2D
+    }
+    // First bubble shortly after the plume comes into view.
+    let bubbleAcc = 0.6
     let spawnAcc = 0
     let twinkleAcc = 0
     let last = performance.now()
@@ -156,17 +234,26 @@ export function PlumeEmbers({ className }: { className?: string }) {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       time += dt
-      ignite += (igniteProgress(canvas) - ignite) * Math.min(1, dt * 2.2)
+      ignite += (igniteProgress(canvas) - ignite) * Math.min(1, dt * 0.7)
 
-      // Barely smouldering off-screen-ish, a stream of sparks once ignited.
-      spawnAcc += dt * (5 + 30 * ignite)
-      while (spawnAcc >= 1 && embers.length < 140) {
+      // A sparse, steady trickle; slightly denser once the plume is in view.
+      spawnAcc += dt * (1.5 + 3.5 * ignite)
+      while (spawnAcc >= 1 && embers.length < 36) {
         embers.push(spawnEmber())
         spawnAcc -= 1
       }
-      twinkleAcc += dt * 2.6
+      // Bubbles only once the plume is in view, at a steady, unhurried pace.
+      if (ignite > 0.35) bubbleAcc += dt / bubbleEvery
+      if (bubbleAcc >= 1) {
+        bubbleAcc = 0
+        if (bubbles.length < bubbleMax) {
+          const r = rand(BUBBLE_RADIUS.min, BUBBLE_RADIUS.max) / cssScale
+          bubbles.push(spawnBubble(nextIcon(), r))
+        }
+      }
+      twinkleAcc += dt * 0.7
       while (twinkleAcc >= 1) {
-        const tw = twinkles.length < 10 ? spawnTwinkle() : null
+        const tw = twinkles.length < 4 ? spawnTwinkle() : null
         if (tw) twinkles.push(tw)
         twinkleAcc -= 1
       }
@@ -175,7 +262,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
       ctx.clearRect(0, 0, IMG_W, IMG_H)
 
       // Breathing glow at the plume core.
-      const breath = 0.5 + 0.5 * Math.sin(time * 1.3)
+      const breath = 0.5 + 0.5 * Math.sin(time * 0.6)
       const glow = ctx.createRadialGradient(
         CORE.x,
         CORE.y,
@@ -186,7 +273,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
       )
       glow.addColorStop(
         0,
-        `rgba(222,140,50,${(0.06 + breath * 0.1) * (0.4 + ignite)})`
+        `rgba(222,140,50,${(0.05 + breath * 0.05) * (0.4 + 0.6 * ignite)})`
       )
       glow.addColorStop(1, "rgba(222,140,50,0)")
       ctx.fillStyle = glow
@@ -205,7 +292,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
           embers.splice(i, 1)
           continue
         }
-        const wobble = Math.sin(time * 2.2 + e.phase) * 22
+        const wobble = Math.sin(time * 1.1 + e.phase) * 10
         // The pointer blows sparks away.
         if (pointer) {
           const dx = e.x - pointer.x
@@ -213,7 +300,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
           const d2 = dx * dx + dy * dy
           if (d2 < 260 * 260) {
             const d = Math.sqrt(d2) + 1
-            const push = (1 - d / 260) * 900 * dt
+            const push = (1 - d / 260) * 380 * dt
             e.vx += (dx / d) * push
             e.vy += (dy / d) * push
           }
@@ -223,7 +310,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
         e.y += e.vy * dt
         e.vy *= 1 - 0.08 * dt
         const t = e.age / e.life
-        const alpha = Math.min(1, t * 6) * (1 - t) * 0.9
+        const alpha = Math.min(1, t * 3) * (1 - t) * 0.6
         const r = e.r * (1 - t * 0.5)
         ctx.fillStyle = `rgba(${e.color},${alpha * 0.22})`
         ctx.beginPath()
@@ -235,6 +322,71 @@ export function PlumeEmbers({ className }: { className?: string }) {
         ctx.fill()
       }
 
+      // Stack bubbles: a thin ring, a veil of paper, and the mark in ink.
+      for (let i = bubbles.length - 1; i >= 0; i--) {
+        const b = bubbles[i]
+        b.age += dt
+        if (b.age >= b.life) {
+          bubbles.splice(i, 1)
+          continue
+        }
+        if (pointer) {
+          const dx = b.x - pointer.x
+          const dy = b.y - pointer.y
+          const d2 = dx * dx + dy * dy
+          if (d2 < 300 * 300) {
+            const d = Math.sqrt(d2) + 1
+            const push = (1 - d / 300) * 220 * dt
+            b.vx += (dx / d) * push
+            b.vy += (dy / d) * push
+          }
+        }
+        // Bubbles nudge each other apart, so the marks stay readable.
+        for (const other of bubbles) {
+          if (other === b) continue
+          const dx = b.x - other.x
+          const dy = b.y - other.y
+          const d = Math.sqrt(dx * dx + dy * dy) + 0.01
+          const gap = (b.r + other.r) * 1.25
+          if (d < gap) {
+            const push = (1 - d / gap) * 90 * dt
+            b.x += (dx / d) * push
+            b.y += (dy / d) * push
+          }
+        }
+        b.vx += (b.bx - b.vx) * Math.min(1, 0.8 * dt)
+        b.x += (b.vx + Math.sin(time * 0.7 + b.phase) * 8) * dt
+        b.y += b.vy * dt
+        const t = b.age / b.life
+        // Ease in over the first 12%, out over the last 30%.
+        const fadeIn = Math.min(1, t / 0.12)
+        const fadeOut = Math.min(1, (1 - t) / 0.3)
+        const alpha = fadeIn * fadeIn * (3 - 2 * fadeIn) * fadeOut
+        const r = b.r * (0.82 + 0.18 * fadeIn)
+
+        ctx.fillStyle = `rgba(250,243,233,${alpha * 0.7})`
+        ctx.beginPath()
+        ctx.arc(b.x, b.y, r, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.lineWidth = 1.2 / cssScale
+        ctx.strokeStyle = `rgba(201,116,31,${alpha * 0.7})`
+        ctx.stroke()
+        // Soft highlight on the upper-left rim.
+        ctx.strokeStyle = `rgba(255,255,255,${alpha * 0.7})`
+        ctx.beginPath()
+        ctx.arc(b.x, b.y, r * 0.8, Math.PI * 1.08, Math.PI * 1.42)
+        ctx.stroke()
+
+        // The mark, 24×24 path data scaled to ~half the bubble.
+        const k = (r * 1.02) / 24
+        ctx.save()
+        ctx.translate(b.x - 12 * k, b.y - 12 * k)
+        ctx.scale(k, k)
+        ctx.fillStyle = `rgba(${INK},${alpha * 0.95})`
+        ctx.fill(b.icon)
+        ctx.restore()
+      }
+
       // Twinkling sparks inside the plume.
       for (let i = twinkles.length - 1; i >= 0; i--) {
         const tw = twinkles[i]
@@ -244,7 +396,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
           continue
         }
         const s = Math.sin((tw.age / tw.life) * Math.PI)
-        ctx.fillStyle = `rgba(214,140,48,${s * 0.85})`
+        ctx.fillStyle = `rgba(214,140,48,${s * 0.5})`
         drawStar(ctx, tw.x, tw.y, tw.r * s)
       }
 
@@ -277,7 +429,7 @@ export function PlumeEmbers({ className }: { className?: string }) {
       ro.disconnect()
       document.removeEventListener("visibilitychange", onVisibility)
     }
-  }, [prefersReducedMotion])
+  }, [bubbleEvery, bubbleMax, prefersReducedMotion])
 
   if (prefersReducedMotion) return null
 
