@@ -40,6 +40,22 @@ function createRoom(): string {
   return `amvsoft-intro-${id}`
 }
 
+// A request must be at least this far ahead, and lands on a quarter hour.
+const LEAD_MINUTES = 30
+const SLOT_MINUTES = 15
+
+/** First bookable moment after `nowMs`: lead time, rounded up to a slot. */
+function earliestSlot(nowMs: number): Date {
+  const slot = SLOT_MINUTES * 60_000
+  return new Date(Math.ceil((nowMs + LEAD_MINUTES * 60_000) / slot) * slot)
+}
+
+/** hh:mm in the visitor's own clock. */
+function toTimeInput(date: Date): string {
+  const pad = (n: number): string => String(n).padStart(2, "0")
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 /** yyyy-mm-dd in the visitor's own calendar. */
 function toDateInput(date: Date): string {
   const pad = (n: number): string => String(n).padStart(2, "0")
@@ -55,9 +71,11 @@ export function BookIntro({ className }: Props): React.ReactElement {
   const [day, setDay] = React.useState("")
   const [time, setTime] = React.useState("10:00")
   const [room, setRoom] = React.useState("")
-  const [today, setToday] = React.useState("")
-  // When the dialog was opened (ms); times before it are not bookable.
-  const [openedAt, setOpenedAt] = React.useState(0)
+  // The visitor's clock (ms). Set when the dialog opens and refreshed while
+  // it stays open, so the earliest bookable time never goes stale.
+  const [nowMs, setNowMs] = React.useState(0)
+  // True right after a pick was moved forward to the earliest bookable time.
+  const [adjusted, setAdjusted] = React.useState(false)
   const [copied, setCopied] = React.useState(false)
 
   // Everything that depends on "now" is set when the dialog opens, never
@@ -67,19 +85,59 @@ export function BookIntro({ className }: Props): React.ReactElement {
       const now = new Date()
       const tomorrow = new Date(now)
       tomorrow.setDate(now.getDate() + 1)
-      setToday(toDateInput(now))
-      setOpenedAt(now.getTime())
-      setDay((value) => value || toDateInput(tomorrow))
+      // A day kept from an earlier visit to the dialog may have gone by.
+      const floorDay = toDateInput(earliestSlot(now.getTime()))
+      setNowMs(now.getTime())
+      setAdjusted(false)
+      setDay((value) =>
+        value && value > floorDay ? value : toDateInput(tomorrow)
+      )
       setRoom(createRoom())
       setCopied(false)
     }
     setOpen(next)
   }
 
+  React.useEffect(() => {
+    if (!open) return
+    const id = window.setInterval(() => setNowMs(Date.now()), 30_000)
+    return () => window.clearInterval(id)
+  }, [open])
+
+  const earliest = earliestSlot(nowMs)
+  const minDay = toDateInput(earliest)
+  // Only the first bookable day has a floor on the time.
+  const minTime = day === minDay ? toTimeInput(earliest) : undefined
+
+  // Accept a pick, moving it forward when it falls before the earliest slot:
+  // a past day or an hour that has already gone by can't be left selected.
+  const pick = (nextDay: string, nextTime: string): void => {
+    const floor = earliestSlot(Date.now())
+    const floorDay = toDateInput(floor)
+    const floorTime = toTimeInput(floor)
+    let d = nextDay
+    let tm = nextTime
+    let moved = false
+    if (d && d < floorDay) {
+      d = floorDay
+      moved = true
+    }
+    if (d === floorDay && tm && tm < floorTime) {
+      tm = floorTime
+      moved = true
+    }
+    setNowMs(Date.now())
+    setDay(d)
+    setTime(tm)
+    setAdjusted(moved)
+  }
+
   const meetingUrl = room ? `${MEETING_BASE_URL}/${room}` : ""
   const when = day && time ? new Date(`${day}T${time}`) : null
   const valid =
-    !!when && !Number.isNaN(when.getTime()) && when.getTime() > openedAt
+    !!when &&
+    !Number.isNaN(when.getTime()) &&
+    when.getTime() >= earliest.getTime()
 
   const locale = INTL_LOCALES[language]
   const format = (date: Date, timeZone?: string): string =>
@@ -168,8 +226,8 @@ export function BookIntro({ className }: Props): React.ReactElement {
               <input
                 type="date"
                 value={day}
-                min={today}
-                onChange={(event) => setDay(event.target.value)}
+                min={minDay}
+                onChange={(event) => pick(event.target.value, time)}
                 className={FIELD}
               />
             </label>
@@ -178,8 +236,9 @@ export function BookIntro({ className }: Props): React.ReactElement {
               <input
                 type="time"
                 value={time}
-                step={900}
-                onChange={(event) => setTime(event.target.value)}
+                min={minTime}
+                step={SLOT_MINUTES * 60}
+                onChange={(event) => pick(day, event.target.value)}
                 className={FIELD}
               />
             </label>
@@ -188,7 +247,7 @@ export function BookIntro({ className }: Props): React.ReactElement {
           <p
             aria-live="polite"
             className={cn(
-              "mt-3 min-h-10 font-mono text-[11px] leading-[1.6] tracking-[0.02em]",
+              "mt-3 min-h-14 font-mono text-[11px] leading-[1.6] tracking-[0.02em]",
               valid ? "text-muted-ink" : "text-primary"
             )}
           >
@@ -197,6 +256,14 @@ export function BookIntro({ className }: Props): React.ReactElement {
                 {t("Your time")}: <span className="text-ink">{yours}</span>
                 <br />
                 {t("Lima time")}: <span className="text-ink">{mine}</span>
+                {adjusted ? (
+                  <>
+                    <br />
+                    <span className="text-primary">
+                      {t("Moved to the earliest available time.")}
+                    </span>
+                  </>
+                ) : null}
               </>
             ) : (
               t("Choose a day and time in the future.")
@@ -237,7 +304,16 @@ export function BookIntro({ className }: Props): React.ReactElement {
               rel="noopener noreferrer"
               aria-disabled={!valid}
               tabIndex={valid ? undefined : -1}
-              onClick={() => setOpen(false)}
+              onClick={(event) => {
+                // Last check against the live clock: the dialog may have sat
+                // open until the chosen time went by.
+                if (!when || when.getTime() < earliestSlot(Date.now()).getTime()) {
+                  event.preventDefault()
+                  pick(day, time)
+                  return
+                }
+                setOpen(false)
+              }}
             >
               {t("Send on WhatsApp")}
               <ArrowUpRightIcon size={14} weight="bold" />

@@ -172,6 +172,7 @@ const ES: Record<string, string> = {
   "Server & data": "Servidor y datos",
   "AI & workflows": "IA y flujos",
   "Infra": "Infraestructura",
+  "Moved to the earliest available time.": "Se ajustó al primer horario disponible.",
   "Hi! I'd like to book a 20-min intro.": "¡Hola! Quiero agendar una intro de 20 min.",
   "Name": "Nombre",
   "When": "Cuándo",

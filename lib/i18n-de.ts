@@ -155,6 +155,7 @@ export const DE: Record<string, string> = {
   "Server & data": "Server & Daten",
   "AI & workflows": "KI & Workflows",
   "Infra": "Infrastruktur",
+  "Moved to the earliest available time.": "Auf den frühesten verfügbaren Termin verschoben.",
   "Hi! I'd like to book a 20-min intro.": "Hallo! Ich möchte ein 20-minütiges Kennenlernen buchen.",
   "Name": "Name",
   "When": "Wann",
