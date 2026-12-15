@@ -8,7 +8,8 @@ import { ArrowUpRightIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Reveal, RevealGroup } from "@/components/reveal"
 import { SectionHead, SectionShell } from "@/components/section-shell"
-import { ABOUT_META, CONTACT_EMAIL, WHATSAPP_URL } from "@/lib/content"
+import { ABOUT_META, WHATSAPP_URL } from "@/lib/content"
+import { BookIntro } from "@/components/book-intro"
 import contactCover from "@/public/assets/contact-cover-image.png"
 import { PlumeEmbers } from "@/components/widgets/plume-embers"
 import { PlumeFlames } from "@/components/widgets/plume-flames"
@@ -156,17 +157,7 @@ export function Contact(): React.ReactElement {
                     <ArrowUpRightIcon size={14} weight="bold" />
                   </Link>
                 </Button>
-                <Button
-                  asChild
-                  variant="outline"
-                  className="h-11 rounded-md border-hairline-strong bg-surface-card px-5 text-sm font-medium text-ink hover:bg-canvas-soft"
-                >
-                  <Link
-                    href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("20-min intro")}`}
-                  >
-                    {t("Book a 20-min intro")}
-                  </Link>
-                </Button>
+                <BookIntro className="h-11 rounded-md border-hairline-strong bg-surface-card px-5 text-sm font-medium text-ink hover:bg-canvas-soft" />
               </Reveal>
             </RevealGroup>
           </div>
