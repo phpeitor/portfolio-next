@@ -91,6 +91,7 @@ const ES: Record<string, string> = {
   "Times are shown in your local time.": "Los horarios están en tu hora local.",
   "Choose a day and time in the future.": "Elige un día y una hora futuros.",
   "Mon–Fri, no holidays": "Lun–vie, sin feriados",
+  "Outside your usual hours. You can still move it here as an exception.": "Fuera de tu horario habitual. Aun así puedes moverla aquí como excepción.",
   "Manage bookings": "Gestionar citas",
   "Independent developer building AI-first SaaS products. Available for selected engagements.":
     "Desarrollador independiente que construye productos SaaS con IA. Disponible para proyectos seleccionados.",

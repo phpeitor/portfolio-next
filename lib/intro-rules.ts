@@ -115,6 +115,37 @@ export function isBookable(
   return Number.isFinite(ms) && nearestBookable(ms, nowMs, taken) === ms
 }
 
+// --- Administrator ---------------------------------------------------------
+// The administrator may make exceptions: no lead time, any day, any hour. Only
+// the past and other reservations are off limits.
+
+/** The nearest start at or after `ms` the administrator may use. */
+export function nearestFree(
+  ms: number,
+  nowMs: number,
+  taken: readonly number[] = []
+): number {
+  let at = Math.ceil(Math.max(ms, nowMs) / SLOT) * SLOT
+  while (taken.some((start) => overlaps(start, at))) at += SLOT
+  return at
+}
+
+export function isFree(
+  ms: number,
+  nowMs: number,
+  taken: readonly number[] = []
+): boolean {
+  return Number.isFinite(ms) && nearestFree(ms, nowMs, taken) === ms
+}
+
+/** Whether a call starting at `ms` fits the hours offered to visitors. */
+export function inStudioHours(ms: number): boolean {
+  const { minutes, workday } = studioTime(ms)
+  return (
+    workday && minutes >= OPEN_MIN && minutes + INTRO_MINUTES <= CLOSE_MIN
+  )
+}
+
 /** Spacing of the times offered to visitors. Coarser than SLOT_MINUTES, so a
  *  day reads as a short list. */
 const OFFER = 30 * MINUTE

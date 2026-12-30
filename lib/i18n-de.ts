@@ -72,6 +72,7 @@ export const DE: Record<string, string> = {
   "Times are shown in your local time.": "Die Zeiten gelten in deiner Ortszeit.",
   "Choose a day and time in the future.": "Wähle einen Tag und eine Uhrzeit in der Zukunft.",
   "Mon–Fri, no holidays": "Mo–Fr, außer Feiertage",
+  "Outside your usual hours. You can still move it here as an exception.": "Außerhalb deiner üblichen Zeiten. Du kannst sie trotzdem als Ausnahme hierher verschieben.",
   "Manage bookings": "Termine verwalten",
   "Independent developer building AI-first SaaS products. Available for selected engagements.":
     "Freier Entwickler, der KI-basierte SaaS-Produkte baut. Verfügbar für ausgewählte Projekte.",

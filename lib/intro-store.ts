@@ -13,7 +13,12 @@ import { promises as fs } from "node:fs"
 import path from "node:path"
 
 import { INTRO_MINUTES } from "@/lib/content"
-import { LEAD_MINUTES, isBookable, nearestBookable } from "@/lib/intro-rules"
+import {
+  isBookable,
+  isFree,
+  nearestBookable,
+  nearestFree,
+} from "@/lib/intro-rules"
 
 export type IntroStatus = "pending" | "confirmed" | "cancelled"
 
@@ -146,9 +151,9 @@ export type AdminResult =
 
 /**
  * Confirm, cancel, reopen or move a reservation. Moving it, or bringing a
- * cancelled one back, must still fit the rules and stay clear of the other
- * reservations. The administrator is not held to the visitor's lead time: any
- * future slot is fine.
+ * cancelled one back, must stay clear of the other reservations. The
+ * administrator may make exceptions to the visitors' rules (lead time, working
+ * days, hours): any future slot is fine.
  */
 export function adminUpdate(
   id: string,
@@ -164,15 +169,14 @@ export function adminUpdate(
       list.filter((booking) => booking.id !== id),
       nowMs
     )
-    const relaxedNow = nowMs - LEAD_MINUTES * 60_000
 
     // Does `startMs` fit for this reservation?
     const fits = (startMs: number): AdminResult | null => {
-      if (isBookable(startMs, relaxedNow, others)) return null
+      if (isFree(startMs, nowMs, others)) return null
       return {
         ok: false,
-        reason: isBookable(startMs, relaxedNow) ? "taken" : "invalid",
-        suggestion: nearestBookable(startMs, relaxedNow, others),
+        reason: isFree(startMs, nowMs) ? "taken" : "invalid",
+        suggestion: nearestFree(startMs, nowMs, others),
       }
     }
 
