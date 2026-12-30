@@ -10,7 +10,12 @@ import { BookIntro } from "@/components/book-intro"
 import { NAV_LINKS } from "@/lib/content"
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/components/language-provider"
-import { LANGUAGES, LANGUAGE_LABELS } from "@/lib/i18n"
+import {
+  LANGUAGES,
+  LANGUAGE_LABELS,
+  homeHref,
+  languageOfPath,
+} from "@/lib/i18n"
 import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 type Variant = "overlay" | "solid"
@@ -71,7 +76,7 @@ export function SiteHeader(): React.ReactElement {
   const { language, setLanguage, t } = useLanguage()
   const prefersReducedMotion = useReducedMotion()
   // Section links only work on the home page; elsewhere (404) go there first.
-  const base = usePathname() === "/" ? "" : "/"
+  const base = languageOfPath(usePathname()) ? "" : homeHref(language)
   const [menuOpen, setMenuOpen] = React.useState(false)
   // Overlay while the hero is on screen (cream type over the video), solid once
   // the hero scrolls past (ink type on a blurred canvas bar). The page renders
@@ -123,7 +128,7 @@ export function SiteHeader(): React.ReactElement {
       <div className="mx-auto flex h-16 w-full max-w-[1480px] items-center justify-between px-6 sm:px-10 lg:px-14">
         {/* Wordmark */}
         <Link
-          href="/"
+          href={homeHref(language)}
           aria-label="amvsoft.tech, home"
           className={cn(
             "group inline-flex items-center gap-1.5 text-[15px] font-medium tracking-[-0.01em]",

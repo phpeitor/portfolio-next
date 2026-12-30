@@ -34,7 +34,8 @@
 
 ```mermaid
 flowchart LR
-    V[Visitante] --> P["app/page.tsx<br/>(Server Component)"]
+    V[Visitante] --> X["proxy.ts<br/>/ → /es · /en · /de"]
+    X --> P["components/home-page.tsx<br/>(Server Component)"]
     P --> L[lib/location.ts]
     L -->|Vercel| H[Headers x-vercel-ip-*]
     L -->|Sin headers| I[ipapi.co]
@@ -53,7 +54,7 @@ flowchart LR
 | Coordenadas redondeadas a 2 decimales para el clima | Visitantes cercanos comparten la misma entrada de caché y no se guarda una ubicación más precisa de lo necesario. |
 | Cadena de respaldo para la ubicación | Ningún proveedor externo bloquea el render; en el peor caso se muestra Lima. |
 | Rankings opcionales y sin datos ficticios | Sin `OPENROUTER_API_KEY` el widget dice que no hay datos, en lugar de inventarlos. |
-| Idioma resuelto después de hidratar | El servidor y el primer render del cliente son idénticos; el idioma guardado se aplica en un efecto. |
+| Una dirección por idioma (`/es`, `/en`, `/de`) | Los buscadores indexan cada idioma por separado. `/` redirige según la elección guardada (cookie) o el navegador; en las demás manda la dirección. |
 | Contenido como módulo tipado y no como CMS | Para un sitio de una sola persona, un CMS añade infraestructura sin aportar valor. TypeScript valida la forma del contenido. |
 
 ## Stack
@@ -140,7 +141,7 @@ Antes de abrir un PR: `typecheck`, `lint` y `build` deben pasar.
 | Textos, proyectos, navegación y enlaces | [`lib/content.ts`](./lib/content.ts) |
 | Traducciones | [`lib/i18n.ts`](./lib/i18n.ts), [`lib/i18n-de.ts`](./lib/i18n-de.ts) |
 | Colores, tipografía y espaciado | [`app/globals.css`](./app/globals.css) |
-| SEO y Open Graph | [`app/layout.tsx`](./app/layout.tsx), [`app/page.tsx`](./app/page.tsx) |
+| SEO y Open Graph | [`lib/home-metadata.ts`](./lib/home-metadata.ts), [`app/sitemap.ts`](./app/sitemap.ts), [`app/robots.ts`](./app/robots.ts), [`app/layout.tsx`](./app/layout.tsx) |
 | Videos y posters del hero | `public/assets/` y el mapa `MEDIA` en [`components/hero.tsx`](./components/hero.tsx) |
 | Prompts usados para generar la media | [`lib/prompts.md`](./lib/prompts.md) |
 

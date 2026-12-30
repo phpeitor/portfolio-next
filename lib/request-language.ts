@@ -2,6 +2,9 @@ import { cookies, headers } from "next/headers"
 
 import { LANGUAGE_COOKIE, LANGUAGES, type Language } from "@/lib/i18n"
 
+/** Set by proxy.ts on /en, /es and /de. */
+export const LANGUAGE_HEADER = "x-site-language"
+
 const asLanguage = (value: string | undefined): Language | undefined =>
   LANGUAGES.find((code) => code === value)
 
@@ -22,9 +25,20 @@ function fromAcceptLanguage(header: string): Language | undefined {
 }
 
 /** The visitor's own choice if they made one; otherwise their browser's. */
+export const preferredLanguage = (
+  chosen: string | undefined,
+  accepted: string | null
+): Language =>
+  asLanguage(chosen) ?? fromAcceptLanguage(accepted ?? "") ?? "en"
+
+/** The language in the address, or the visitor's where it has none. */
 export async function getRequestLanguage(): Promise<Language> {
-  const chosen = asLanguage((await cookies()).get(LANGUAGE_COOKIE)?.value)
-  if (chosen) return chosen
-  const accepted = (await headers()).get("accept-language") ?? ""
-  return fromAcceptLanguage(accepted) ?? "en"
+  const sent = await headers()
+  return (
+    asLanguage(sent.get(LANGUAGE_HEADER) ?? undefined) ??
+    preferredLanguage(
+      (await cookies()).get(LANGUAGE_COOKIE)?.value,
+      sent.get("accept-language")
+    )
+  )
 }

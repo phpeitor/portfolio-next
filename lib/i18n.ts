@@ -17,7 +17,28 @@ export const INTL_LOCALES: Record<Language, string> = {
   de: "de-DE",
 }
 
+/** Address of the home page in a language. */
+export const homeHref = (language: Language): string => `/${language}`
+
+/** The language of a home page address; undefined for any other path. */
+export const languageOfPath = (pathname: string | null): Language | undefined =>
+  LANGUAGES.find((code) => pathname === homeHref(code))
+
+/** The home page in every language, for hreflang. "/" picks one by visitor. */
+export const homeAlternates: Record<string, string> = {
+  ...Object.fromEntries(LANGUAGES.map((code) => [code, homeHref(code)])),
+  "x-default": "/",
+}
+
+// Title and description of the home page, as shown by search engines.
+export const HOME_TITLE = "Full-stack engineer, AI-first"
+export const HOME_DESCRIPTION =
+  "Full-stack engineer designing and shipping AI-native software from the inference layer to the last interaction."
+
 const ES: Record<string, string> = {
+  "Full-stack engineer, AI-first": "Ingeniero full-stack, AI-first",
+  "Full-stack engineer designing and shipping AI-native software from the inference layer to the last interaction.":
+    "Ingeniero full-stack que diseña y lanza software nativo de IA, desde la inferencia hasta la última interacción.",
   Work: "Trabajo",
   Capabilities: "Capacidades",
   Approach: "Proceso",

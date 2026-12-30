@@ -1,4 +1,7 @@
 export const DE: Record<string, string> = {
+  "Full-stack engineer, AI-first": "Full-Stack-Entwickler, AI-first",
+  "Full-stack engineer designing and shipping AI-native software from the inference layer to the last interaction.":
+    "Full-Stack-Entwickler für KI-native Software: Konzeption und Umsetzung von der Inferenz bis zur letzten Interaktion.",
   Work: "Projekte",
   Capabilities: "Leistungen",
   Approach: "Vorgehen",

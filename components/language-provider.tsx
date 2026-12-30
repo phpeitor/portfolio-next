@@ -4,7 +4,9 @@ import * as React from "react"
 
 import {
   LANGUAGE_COOKIE,
-  LANGUAGES,
+  HOME_TITLE,
+  homeHref,
+  languageOfPath,
   translate,
   type Language,
 } from "@/lib/i18n"
@@ -31,23 +33,17 @@ export function LanguageProvider({
 }): React.ReactElement {
   const [language, setLanguageState] = React.useState<Language>(initialLanguage)
 
-  React.useEffect(() => {
-    const stored = window.localStorage.getItem("language")
-    // Choices made before the cookie existed live only in localStorage. Read
-    // once after hydration, then copied to the cookie for the next visit.
-    const next = LANGUAGES.find((code) => code === stored)
-    if (!next) return
-    rememberLanguage(next)
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLanguageState(next)
-    document.documentElement.lang = next
-  }, [])
-
   const setLanguage = React.useCallback((next: Language) => {
     setLanguageState(next)
-    window.localStorage.setItem("language", next)
     rememberLanguage(next)
     document.documentElement.lang = next
+    // On the home page the address names the language: change it in place,
+    // which keeps the scroll position and any open state.
+    const { pathname, search, hash } = window.location
+    if (languageOfPath(pathname)) {
+      window.history.replaceState(null, "", `${homeHref(next)}${search}${hash}`)
+      document.title = translate(HOME_TITLE, next)
+    }
   }, [])
 
   const value = React.useMemo(

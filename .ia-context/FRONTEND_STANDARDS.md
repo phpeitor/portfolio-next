@@ -7,7 +7,7 @@ El frontend es un portafolio editorial moderno construido con Next.js 16, App Ro
 ## Arquitectura de interfaz
 
 - Las rutas, metadata, fuentes y estilos globales viven en `app/`.
-- `app/page.tsx` es un Server Component asíncrono que obtiene ubicación y clima y compone las secciones.
+- `components/home-page.tsx` (servido en `/es`, `/en` y `/de`) es un Server Component asíncrono que obtiene ubicación y clima y compone las secciones.
 - Las secciones viven en `components/`; los primitives compartidos están en `components/ui/` y los widgets interactivos en `components/widgets/`.
 - Las utilidades y el contenido repetitivo viven en `lib/`; `lib/content.ts` es el punto principal para copy, proyectos, navegación y stack.
 - Los recursos estáticos se sirven desde `public/assets/`; las imágenes de referencia del README viven en `project-images/`.
