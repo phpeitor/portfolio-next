@@ -1,7 +1,12 @@
 // Rules for "Book a 20-min intro", shared by the dialog (to guide the pick)
 // and the API (the source of truth): how far ahead, on a working day, inside
 // which hours, and never on top of another reservation. Pure functions over epoch ms.
-import { INTRO_MINUTES, STUDIO_HOURS, STUDIO_TIMEZONE } from "@/lib/content"
+import {
+  INTRO_MINUTES,
+  STUDIO_DAYS_OFF,
+  STUDIO_HOURS,
+  STUDIO_TIMEZONE,
+} from "@/lib/content"
 import { isPeruHoliday } from "@/lib/holidays-pe"
 
 /** A request must be at least this far ahead… */
@@ -30,17 +35,21 @@ const studioClock = new Intl.DateTimeFormat("en-GB", {
 })
 
 /** Minutes past midnight in the developer's timezone, and whether that day is
- *  a working one: Monday to Friday, not a national holiday. */
+ *  a working one: Monday to Friday, not a national holiday or a day off. */
 function studioTime(ms: number): { minutes: number; workday: boolean } {
   const parts = studioClock.formatToParts(new Date(ms))
   const read = (type: string): number =>
     Number(parts.find((part) => part.type === type)?.value ?? 0)
   const [year, month, day] = [read("year"), read("month"), read("day")]
-  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+  const date = new Date(Date.UTC(year, month - 1, day))
+  const weekday = date.getUTCDay()
   return {
     minutes: read("hour") * 60 + read("minute"),
     workday:
-      weekday !== 0 && weekday !== 6 && !isPeruHoliday(year, month, day),
+      weekday !== 0 &&
+      weekday !== 6 &&
+      !isPeruHoliday(year, month, day) &&
+      !STUDIO_DAYS_OFF.includes(date.toISOString().slice(0, 10)),
   }
 }
 

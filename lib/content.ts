@@ -308,6 +308,9 @@ export const STUDIO_TIMEZONE = "America/Lima"
 // Intro calls must start and end inside these hours, in STUDIO_TIMEZONE, from
 // Monday to Friday and never on a national holiday (lib/holidays-pe.ts).
 export const STUDIO_HOURS = { open: "09:30", close: "19:00" } as const
+// Other days without calls, as "YYYY-MM-DD" in STUDIO_TIMEZONE. Visitors can't
+// book them; the administrator still can, as an exception.
+export const STUDIO_DAYS_OFF: readonly string[] = ["2026-12-31"]
 export const INTRO_MINUTES = 20
 
 // Private list of intro reservations; the page itself asks for the token.
