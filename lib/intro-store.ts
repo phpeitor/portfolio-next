@@ -6,7 +6,7 @@
 // temp file first and are renamed into place, so a crash never leaves a
 // half-written file.
 //
-// The file holds visitor names, so it lives outside the repo's tracked files
+// The file holds visitor names and contacts, so it lives outside the repo's tracked files
 // (data/ is git-ignored). Override the location with INTRO_BOOKINGS_FILE.
 import { randomBytes, randomUUID } from "node:crypto"
 import { promises as fs } from "node:fs"
@@ -27,6 +27,9 @@ export type IntroBooking = {
   /** Start of the call, ISO 8601 UTC. */
   start: string
   name: string
+  /** WhatsApp number or email (lib/intro-contact.ts). Missing on records
+   *  written before it was asked for. */
+  contact?: string
   /** Meeting room name; the link is MEETING_BASE_URL + "/" + room. */
   room: string
   createdAt: string
@@ -104,6 +107,7 @@ export type ReserveResult =
 export function reserve(
   startMs: number,
   name: string,
+  contact: string,
   nowMs: number
 ): Promise<ReserveResult> {
   return locked(async () => {
@@ -121,6 +125,7 @@ export function reserve(
       id: randomUUID(),
       start: new Date(startMs).toISOString(),
       name,
+      contact,
       room: createRoom(),
       createdAt: new Date(nowMs).toISOString(),
       status: "pending",

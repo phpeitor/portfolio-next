@@ -7,12 +7,13 @@ import { LockSimpleIcon } from "@phosphor-icons/react"
 import { SectionShell } from "@/components/section-shell"
 import { FOOTER_COLUMNS, INTRO_ADMIN_PATH } from "@/lib/content"
 import { useLanguage } from "@/components/language-provider"
+import { homeHref, languageOfPath } from "@/lib/i18n"
 import { getCurrentQuarter } from "@/lib/availability"
 
 export function SiteFooter(): React.ReactElement {
+  const { language, t } = useLanguage()
   // Section links only work on the home page; elsewhere (404) go there first.
-  const base = usePathname() === "/" ? "" : "/"
-  const { t } = useLanguage()
+  const base = languageOfPath(usePathname()) ? "" : homeHref(language)
   const year = new Date().getFullYear()
   return (
     <footer className="bg-canvas pt-14 pb-10">

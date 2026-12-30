@@ -6,6 +6,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react"
 
 import { useLanguage } from "@/components/language-provider"
 import type { StatusCode, StatusScene } from "@/components/widgets/status-scene"
+import { homeHref } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { useReducedMotion } from "@/lib/use-reduced-motion"
 
@@ -19,14 +20,14 @@ const CONTENT = {
   "404": {
     title: "This page is missing",
     body: "The link may have changed or the address may have a typo.",
-    primary: { label: "Back to home", href: "/" },
-    secondary: { label: "See the work", href: "/#work" },
+    primary: { label: "Back to home", href: "" },
+    secondary: { label: "See the work", href: "#work" },
   },
   "403": {
     title: "This area is private",
     body: "You need the admin token to come in.",
     primary: { label: "Enter the token", href: "/admin/intro" },
-    secondary: { label: "Back to home", href: "/" },
+    secondary: { label: "Back to home", href: "" },
   },
 } as const
 
@@ -44,7 +45,7 @@ export function StatusScreen({
 }: {
   code: StatusCode
 }): React.ReactElement {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const reducedMotion = useReducedMotion()
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   const slotRef = React.useRef<HTMLDivElement>(null)
@@ -56,6 +57,9 @@ export function StatusScreen({
 
   const dark = code === "403"
   const content = CONTENT[code]
+  // "" and "#section" are on the home page, in the visitor's language.
+  const hrefFor = (href: string): string =>
+    href.startsWith("/") ? href : `${homeHref(language)}${href}`
 
   React.useEffect(() => {
     const canvas = canvasRef.current
@@ -173,7 +177,7 @@ export function StatusScreen({
         </div>
         <div className="flex flex-wrap gap-3 max-sm:w-full">
           <Link
-            href={content.primary.href}
+            href={hrefFor(content.primary.href)}
             {...hint}
             className={cn(
               "flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-[15px] font-medium whitespace-nowrap text-on-primary transition-colors hover:bg-primary-active focus-visible:outline-2 focus-visible:outline-offset-2 max-sm:flex-1 max-sm:px-3",
@@ -191,7 +195,7 @@ export function StatusScreen({
             ) : null}
           </Link>
           <Link
-            href={content.secondary.href}
+            href={hrefFor(content.secondary.href)}
             className={cn(
               "flex h-12 items-center justify-center rounded-lg border px-5 text-[15px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 max-sm:flex-1 max-sm:px-3",
               dark

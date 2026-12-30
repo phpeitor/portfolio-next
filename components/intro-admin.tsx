@@ -13,10 +13,12 @@ import {
   CheckIcon,
   CopyIcon,
   DotsThreeIcon,
+  EnvelopeSimpleIcon,
   MagnifyingGlassIcon,
   ProhibitIcon,
   SignOutIcon,
   VideoCameraIcon,
+  WhatsappLogoIcon,
   XIcon,
 } from "@phosphor-icons/react"
 
@@ -36,6 +38,7 @@ import {
   STUDIO_TIMEZONE,
 } from "@/lib/content"
 import { INTL_LOCALES } from "@/lib/i18n"
+import { contactHref, isEmail } from "@/lib/intro-contact"
 import {
   SLOT_MINUTES,
   inStudioHours,
@@ -454,7 +457,12 @@ export function IntroAdmin(): React.ReactElement {
       const key = dayOf(b)
       if (key < range.from || key > range.to) return false
     }
-    return !needle || fold(b.name).includes(needle) || b.room.includes(needle)
+    return (
+      !needle ||
+      fold(b.name).includes(needle) ||
+      fold(b.contact ?? "").includes(needle) ||
+      b.room.includes(needle)
+    )
   })
   const newestFirst =
     filter === "past" || filter === "cancelled" || (filter === "all" && !range)
@@ -734,8 +742,8 @@ export function IntroAdmin(): React.ReactElement {
                   type="search"
                   value={query}
                   onChange={(event) => searchText(event.target.value)}
-                  aria-label={t("Search by name or link")}
-                  placeholder={t("Search by name or link")}
+                  aria-label={t("Search by name, contact or link")}
+                  placeholder={t("Search by name, contact or link")}
                   className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted-ink [&::-webkit-search-cancel-button]:hidden"
                 />
                 {range ? (
@@ -894,6 +902,27 @@ export function IntroAdmin(): React.ReactElement {
                                   >
                                     {relative(start)} · {INTRO_MINUTES} min
                                   </p>
+                                  {booking.contact ? (
+                                    <a
+                                      data-sk
+                                      href={contactHref(
+                                        booking.contact,
+                                        t("20-min intro"),
+                                        messageFor(booking)
+                                      )}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      aria-label={`${t(isEmail(booking.contact) ? "Write by email" : "Write on WhatsApp")}: ${booking.contact}`}
+                                      className="mt-1.5 flex w-fit max-w-full items-center gap-1.5 text-[13px] text-ink underline decoration-hairline-strong underline-offset-4 transition-colors hover:decoration-ink focus-visible:outline-2 focus-visible:outline-primary"
+                                    >
+                                      {isEmail(booking.contact) ? (
+                                        <EnvelopeSimpleIcon size={15} className="shrink-0" aria-hidden />
+                                      ) : (
+                                        <WhatsappLogoIcon size={15} className="shrink-0 text-success" aria-hidden />
+                                      )}
+                                      <span className="truncate">{booking.contact}</span>
+                                    </a>
+                                  ) : null}
                                 </div>
 
                                 <div className="flex items-center gap-2 max-sm:w-full">

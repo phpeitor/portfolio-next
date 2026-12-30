@@ -17,7 +17,28 @@ export const INTL_LOCALES: Record<Language, string> = {
   de: "de-DE",
 }
 
+/** Address of the home page in a language. */
+export const homeHref = (language: Language): string => `/${language}`
+
+/** The language of a home page address; undefined for any other path. */
+export const languageOfPath = (pathname: string | null): Language | undefined =>
+  LANGUAGES.find((code) => pathname === homeHref(code))
+
+/** The home page in every language, for hreflang. "/" picks one by visitor. */
+export const homeAlternates: Record<string, string> = {
+  ...Object.fromEntries(LANGUAGES.map((code) => [code, homeHref(code)])),
+  "x-default": "/",
+}
+
+// Title and description of the home page, as shown by search engines.
+export const HOME_TITLE = "Full-stack engineer, AI-first"
+export const HOME_DESCRIPTION =
+  "Full-stack engineer designing and shipping AI-native software from the inference layer to the last interaction."
+
 const ES: Record<string, string> = {
+  "Full-stack engineer, AI-first": "Ingeniero full-stack, AI-first",
+  "Full-stack engineer designing and shipping AI-native software from the inference layer to the last interaction.":
+    "Ingeniero full-stack que diseña y lanza software nativo de IA, desde la inferencia hasta la última interacción.",
   Work: "Trabajo",
   Capabilities: "Capacidades",
   Approach: "Proceso",
@@ -226,7 +247,6 @@ const ES: Record<string, string> = {
   "Join": "Entrar",
   "Search by date": "Buscar por fecha",
   "Pick a day, or a first and last day. Orange marks calls to confirm.": "Elige un día, o el primero y el último. El naranja marca llamadas por confirmar.",
-  "Search by name or link": "Buscar por nombre o enlace",
   "Clear dates": "Quitar fechas",
   "No reservations match your search": "Ninguna reserva coincide con tu búsqueda",
   "Try other dates, another name or a different status.": "Prueba con otras fechas, otro nombre u otro estado.",
@@ -307,6 +327,15 @@ const ES: Record<string, string> = {
   "Pick a time. You'll get a meeting link and send it to me on WhatsApp to confirm.": "Elige un horario. Se genera un enlace de reunión y me lo envías por WhatsApp para confirmar.",
   "Close": "Cerrar",
   "Your name": "Tu nombre",
+  "WhatsApp or email": "WhatsApp o correo",
+  "+51 999 999 999 or you@email.com": "+51 999 999 999 o tu@correo.com",
+  "Enter an email, or a number with its country code.": "Escribe un correo, o un número con su código de país.",
+  "Only used to coordinate this call.": "Solo se usa para coordinar esta llamada.",
+  "Add to calendar": "Agregar al calendario",
+  "20-min intro": "Intro de 20 min",
+  "Write by email": "Escribir por correo",
+  "Write on WhatsApp": "Escribir por WhatsApp",
+  "Search by name, contact or link": "Buscar por nombre, contacto o enlace",
   "Day": "Día",
   "Time": "Hora",
   "Your time": "Tu hora",
