@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react"
+import { AnimatePresence, motion, useInView } from "motion/react"
 import {
   AppWindowIcon,
   ArrowCounterClockwiseIcon,
@@ -23,6 +23,7 @@ import { useLanguage } from "@/components/language-provider"
 import { LARAVEL_PANES, STACK_PANES } from "@/lib/content"
 import { REVEAL_EASE } from "@/lib/motion"
 import { cn } from "@/lib/utils"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 /*
  * Stack as a workflow canvas (Dapta / n8n style).

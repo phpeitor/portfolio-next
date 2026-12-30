@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { motion, useReducedMotion } from "motion/react"
+import { motion } from "motion/react"
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -17,12 +17,17 @@ import { PROJECTS, type Project } from "@/lib/content"
 import { REVEAL_EASE } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/components/language-provider"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 // Each card holds the stage for this long before the timer advances to the next.
 const SLIDE_SECONDS = 7
 
 // Diameter of the countdown ring that wraps the active project's index number.
 const RING_SIZE = 26
+
+// First and last year across the projects, e.g. "2023–2026".
+const YEARS = PROJECTS.map((project) => Number(project.year))
+const WORK_YEARS = `${Math.min(...YEARS)}–${Math.max(...YEARS)}`
 
 // One slide's share of the whole timeline track. The active card fills exactly
 // this fraction over its lifetime, so the fill reaches 100% as the last slide ends.
@@ -42,12 +47,13 @@ function CarouselArrows({
   onNext: () => void
   className?: string
 }): React.ReactElement {
+  const { t } = useLanguage()
   return (
     <div className={cn("flex items-center gap-3", className)}>
       <button
         type="button"
         onClick={onPrev}
-        aria-label="Previous project"
+        aria-label={t("Previous project")}
         className="grid size-10 place-items-center rounded-full border border-hairline-strong bg-surface-card text-ink transition-colors hover:border-ink"
       >
         <ArrowLeftIcon size={16} weight="bold" />
@@ -56,7 +62,7 @@ function CarouselArrows({
       <button
         type="button"
         onClick={onNext}
-        aria-label="Next project"
+        aria-label={t("Next project")}
         className="grid size-10 place-items-center rounded-full border border-hairline-strong bg-surface-card text-ink transition-colors hover:border-ink"
       >
         <ArrowRightIcon size={16} weight="bold" />
@@ -193,9 +199,14 @@ function ProjectCard({
  */
 function CountdownRing({
   label,
+  paused,
+  onDone,
   reduceMotion,
 }: {
   label: string
+  paused: boolean
+  /** The ring ran out: time for the next slide. */
+  onDone: () => void
   reduceMotion: boolean | null
 }): React.ReactElement {
   const size = RING_SIZE
@@ -232,6 +243,7 @@ function CountdownRing({
           strokeLinecap="round"
           className="stroke-ink"
           strokeDasharray={circumference}
+          onAnimationEnd={reduceMotion ? undefined : onDone}
           style={
             reduceMotion
               ? { strokeDashoffset: 0 }
@@ -240,6 +252,7 @@ function CountdownRing({
                   // state, so the offset always matches this ring's geometry.
                   ["--cd-circumference" as string]: circumference,
                   animation: `selected-work-ring ${SLIDE_SECONDS}s linear forwards`,
+                  animationPlayState: paused ? "paused" : "running",
                 }
           }
         />
@@ -270,10 +283,12 @@ function CountdownRing({
 function Timeline({
   orientation,
   active,
+  paused,
   reduceMotion,
 }: {
   orientation: "horizontal" | "vertical"
   active: number
+  paused: boolean
   reduceMotion: boolean | null
 }): React.ReactElement {
   const isHorizontal = orientation === "horizontal"
@@ -303,6 +318,7 @@ function Timeline({
                 left: `${baseFraction * 100}%`,
                 width: `${SEGMENT_FRACTION * 100}%`,
                 animation: `selected-work-fill ${SLIDE_SECONDS}s linear forwards`,
+                animationPlayState: paused ? "paused" : "running",
               }}
             />
           )}
@@ -321,6 +337,7 @@ function Timeline({
                 top: `${baseFraction * 100}%`,
                 height: `${SEGMENT_FRACTION * 100}%`,
                 animation: `selected-work-fill-y ${SLIDE_SECONDS}s linear forwards`,
+                animationPlayState: paused ? "paused" : "running",
               }}
             />
           )}
@@ -371,6 +388,11 @@ export function SelectedWork(): React.ReactElement {
   const { t } = useLanguage()
   const reduceMotion = useReducedMotion()
   const [active, setActive] = React.useState(0)
+  // Someone is reading a card: the pointer is over the carousel, or keyboard
+  // focus is inside it.
+  const [hovered, setHovered] = React.useState(false)
+  const [focused, setFocused] = React.useState(false)
+  const paused = hovered || focused
 
   // The active label button — scrolled to the center of the horizontal label
   // strip on small screens so the current project always sits in the middle
@@ -415,21 +437,9 @@ export function SelectedWork(): React.ReactElement {
     })
   }, [active, reduceMotion])
 
-  // Auto-advance the carousel. This effect is keyed on `active`, so it re-runs
-  // every time the slide changes — from the timer, the arrows, or a label
-  // click — which means the 7s countdown always restarts from zero. Advancing
-  // with the functional setState form removes any need to track `active` in a
-  // ref. Under reduced motion we don't auto-play at all; the viewer drives the
-  // carousel with the arrows / labels instead.
-  React.useEffect(() => {
-    if (reduceMotion) return
-
-    const timer = setTimeout(() => {
-      setActive((previous) => (previous + 1) % PROJECTS.length)
-    }, SLIDE_SECONDS * 1000)
-
-    return () => clearTimeout(timer)
-  }, [active, reduceMotion])
+  // Auto-advance is driven by the countdown ring: when its CSS animation ends
+  // it calls goNext, so pausing the animation pauses the carousel exactly where
+  // it was. Under reduced motion the ring is static and nothing auto-plays.
 
   return (
     <section
@@ -447,7 +457,7 @@ export function SelectedWork(): React.ReactElement {
           </div>
 
           <span className="hidden font-mono text-[11px] tracking-[0.1em] text-muted-ink uppercase md:block">
-            2024–2025
+            {WORK_YEARS}
           </span>
         </div>
 
@@ -461,7 +471,17 @@ export function SelectedWork(): React.ReactElement {
 
       <div className="pt-12 pb-20 sm:pb-28">
         <SectionShell>
-          <div className="flex flex-col gap-8 lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-8">
+          <div
+            onPointerEnter={(event) =>
+              setHovered(event.pointerType === "mouse")
+            }
+            onPointerLeave={() => setHovered(false)}
+            onFocus={(event) =>
+              setFocused(event.target.matches(":focus-visible"))
+            }
+            onBlur={() => setFocused(false)}
+            className="flex flex-col gap-8 lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-8"
+          >
             {/* Project labels — vertical list at lg+, a centered horizontal
                 scroll strip below lg (sits above the card). */}
             <nav
@@ -493,6 +513,8 @@ export function SelectedWork(): React.ReactElement {
                             // Remount per slide so the depletion animation replays.
                             key={active}
                             label={project.index}
+                            paused={paused}
+                            onDone={goNext}
                             reduceMotion={reduceMotion}
                           />
                         ) : (
@@ -536,6 +558,7 @@ export function SelectedWork(): React.ReactElement {
               <Timeline
                 orientation="horizontal"
                 active={active}
+                paused={paused}
                 reduceMotion={reduceMotion}
               />
             </div>
@@ -568,6 +591,7 @@ export function SelectedWork(): React.ReactElement {
               <Timeline
                 orientation="vertical"
                 active={active}
+                paused={paused}
                 reduceMotion={reduceMotion}
               />
             </div>

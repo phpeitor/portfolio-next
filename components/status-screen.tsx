@@ -2,12 +2,12 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { useReducedMotion } from "motion/react"
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react"
 
 import { useLanguage } from "@/components/language-provider"
 import type { StatusCode, StatusScene } from "@/components/widgets/status-scene"
 import { cn } from "@/lib/utils"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 /*
  * Full-screen 404 and 403. The number is a 3D scene (widgets/status-scene.ts)

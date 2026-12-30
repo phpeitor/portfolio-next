@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { motion, useReducedMotion } from "motion/react"
+import { motion } from "motion/react"
 import { MoonIcon, SunIcon } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
@@ -10,6 +10,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 export type DayNightMode = "day" | "night"
 

@@ -5,7 +5,6 @@ import Link from "next/link"
 import {
   AnimatePresence,
   motion,
-  useReducedMotion,
   type Transition,
 } from "motion/react"
 import { ArrowUpRightIcon, GaugeIcon, XIcon } from "@phosphor-icons/react"
@@ -16,6 +15,7 @@ import { cn } from "@/lib/utils"
 import { useLanguage } from "@/components/language-provider"
 import { INTL_LOCALES, type Language } from "@/lib/i18n"
 import type { ModelRankings } from "@/lib/model-rankings"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 const PERIOD = {
   label: "daily",

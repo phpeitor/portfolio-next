@@ -1,6 +1,7 @@
 "use client"
 
-import { motion, useReducedMotion } from "motion/react"
+import { motion } from "motion/react"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 /**
  * Minimal line-only icons for the Capabilities cards.

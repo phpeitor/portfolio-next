@@ -1,6 +1,8 @@
 import { DE } from "@/lib/i18n-de"
 
 export const LANGUAGES = ["en", "es", "de"] as const
+// Remembers the visitor's choice so the server renders in it.
+export const LANGUAGE_COOKIE = "language"
 export type Language = (typeof LANGUAGES)[number]
 
 export const LANGUAGE_LABELS: Record<Language, { code: string; name: string }> = {
@@ -62,6 +64,35 @@ const ES: Record<string, string> = {
   "Fractional · Build · Advisory": "Fractional · Desarrollo · Asesoría",
   Site: "Sitio",
   "Start a project": "Iniciar un proyecto",
+  "Book a call": "Agendar llamada",
+  "Language": "Idioma",
+  "Peru · UTC -5": "Perú · UTC -5",
+  "AI-first SaaS products": "Productos SaaS con IA",
+  "Data platform": "Plataforma de datos",
+  "Web Platform": "Plataforma web",
+  "Product UX": "UX de producto",
+  "Commercial": "Comercial",
+  "Teams": "Equipos",
+  "Data viz": "Visualización",
+  "Components": "Componentes",
+  "Multi-vendor": "Multivendedor",
+  "Storefront": "Tienda",
+  "Photography": "Fotografía",
+  "Galleries": "Galerías",
+  "Portfolios": "Portafolios",
+  "Night": "Madrugada",
+  "Morning": "Mañana",
+  "Afternoon": "Tarde",
+  "Evening": "Noche",
+  "Earlier days": "Días anteriores",
+  "Later days": "Días siguientes",
+  "Choose a time": "Elige una hora",
+  "No free times that day. Pick another one.": "No quedan horarios ese día. Elige otro.",
+  "Times are shown in your local time.": "Los horarios están en tu hora local.",
+  "Choose a day and time in the future.": "Elige un día y una hora futuros.",
+  "Mon–Fri, no holidays": "Lun–vie, sin feriados",
+  "Outside your usual hours. You can still move it here as an exception.": "Fuera de tu horario habitual. Aun así puedes moverla aquí como excepción.",
+  "Manage bookings": "Gestionar citas",
   "Independent developer building AI-first SaaS products. Available for selected engagements.":
     "Desarrollador independiente que construye productos SaaS con IA. Disponible para proyectos seleccionados.",
   Now: "Ahora",
@@ -279,7 +310,6 @@ const ES: Record<string, string> = {
   "Day": "Día",
   "Time": "Hora",
   "Your time": "Tu hora",
-  "Choose a day and time in the future.": "Elige un día y una hora futuros.",
   "Copied": "Copiado",
   "Copy": "Copiar",
   "Send on WhatsApp": "Enviar por WhatsApp",

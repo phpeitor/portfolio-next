@@ -3,13 +3,15 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { AnimatePresence, motion, useReducedMotion } from "motion/react"
+import { AnimatePresence, motion } from "motion/react"
 import { ListIcon, XIcon } from "@phosphor-icons/react"
 
+import { BookIntro } from "@/components/book-intro"
 import { NAV_LINKS } from "@/lib/content"
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/components/language-provider"
 import { LANGUAGES, LANGUAGE_LABELS } from "@/lib/i18n"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 type Variant = "overlay" | "solid"
 
@@ -21,6 +23,8 @@ const VARIANT_STYLES: Record<
     nav: string
     navLink: string
     action: string
+    /** Same button while its dialog is open. */
+    actionOpen: string
     /** Hamburger / close trigger shown on small screens. */
     trigger: string
     /** Mobile dropdown panel surface. */
@@ -37,7 +41,9 @@ const VARIANT_STYLES: Record<
     nav: "text-overlay-cream/95",
     navLink: "hover:text-overlay-cream",
     action:
-      "border-overlay-cream/55 bg-overlay-ink/55 text-overlay-cream backdrop-blur-[6px] hover:bg-overlay-ink/70",
+      "border-overlay-cream/55 bg-overlay-ink/55 text-overlay-cream backdrop-blur-[6px] hover:bg-overlay-ink/70 hover:text-overlay-cream",
+    actionOpen:
+      "aria-expanded:bg-overlay-ink/70 aria-expanded:text-overlay-cream",
     trigger:
       "border-overlay-cream/55 bg-overlay-ink/55 text-overlay-cream backdrop-blur-[6px] hover:bg-overlay-ink/70",
     panel:
@@ -52,6 +58,7 @@ const VARIANT_STYLES: Record<
     navLink: "hover:text-ink",
     action:
       "border-hairline-strong bg-surface-card text-ink hover:bg-surface-strong",
+    actionOpen: "aria-expanded:bg-surface-strong aria-expanded:text-ink",
     trigger:
       "border-hairline-strong bg-surface-card text-ink hover:bg-surface-strong",
     panel: "border-hairline bg-canvas/95 text-ink backdrop-blur-xl",
@@ -134,7 +141,7 @@ export function SiteHeader(): React.ReactElement {
         <nav
           aria-label={t("Primary")}
           className={cn(
-            "hidden items-center gap-8 text-[13.5px] md:flex",
+            "hidden items-center gap-8 text-[13.5px] lg:flex",
             styles.nav
           )}
         >
@@ -154,22 +161,22 @@ export function SiteHeader(): React.ReactElement {
 
         {/* Right cluster */}
         <div className="flex items-center gap-3">
-          {/* Talk CTA — desktop only; on mobile it lives inside the menu. */}
-          <Link
-            href={`${base}#contact`}
+          {/* Booking CTA — desktop only; on mobile it lives inside the menu. */}
+          <BookIntro
             className={cn(
-              "hidden h-9 items-center gap-2 rounded-full border px-4 text-[13px] transition-colors md:inline-flex",
-              styles.action
+              "hidden h-9 gap-2 rounded-full px-4 text-[13px] font-normal lg:inline-flex",
+              styles.action,
+              styles.actionOpen
             )}
           >
             <span aria-hidden className="size-1.5 rounded-full bg-success" />
-            <span>{t("Let's talk")}</span>
-          </Link>
+            <span>{t("Book a call")}</span>
+          </BookIntro>
           <div
             role="group"
-            aria-label="Language"
+            aria-label={t("Language")}
             className={cn(
-              "hidden h-9 items-center gap-0.5 rounded-full border p-0.5 md:inline-flex",
+              "hidden h-9 items-center gap-0.5 rounded-full border p-0.5 lg:inline-flex",
               styles.action
             )}
           >
@@ -201,7 +208,7 @@ export function SiteHeader(): React.ReactElement {
             aria-controls="mobile-nav"
             onClick={() => setMenuOpen((open) => !open)}
             className={cn(
-              "inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors md:hidden",
+              "inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors lg:hidden",
               styles.trigger
             )}
           >
@@ -228,7 +235,7 @@ export function SiteHeader(): React.ReactElement {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={() => setMenuOpen(false)}
-              className="fixed inset-0 -z-10 cursor-default bg-overlay-ink/30 md:hidden"
+              className="fixed inset-0 -z-10 cursor-default bg-overlay-ink/30 lg:hidden"
             />
 
             <motion.nav
@@ -246,7 +253,7 @@ export function SiteHeader(): React.ReactElement {
                 ease: [0.22, 1, 0.36, 1],
               }}
               className={cn(
-                "mx-4 mb-2 overflow-hidden rounded-2xl border p-2 sm:mx-10 md:hidden",
+                "mx-4 mb-2 overflow-hidden rounded-2xl border p-2 sm:mx-10 lg:hidden",
                 styles.panel
               )}
             >
@@ -269,11 +276,10 @@ export function SiteHeader(): React.ReactElement {
                 className={cn("my-2 block h-px w-full", styles.panelDivider)}
               />
 
-              <Link
-                href={`${base}#contact`}
-                onClick={() => setMenuOpen(false)}
+              <BookIntro
+                onClosed={() => setMenuOpen(false)}
                 className={cn(
-                  "flex items-center gap-2 rounded-lg px-4 py-3 text-[15px] transition-colors",
+                  "h-auto w-full justify-start gap-2 rounded-lg border-transparent bg-transparent px-4 py-3 text-[15px] font-normal hover:bg-transparent aria-expanded:bg-transparent",
                   styles.panelLink
                 )}
               >
@@ -281,9 +287,9 @@ export function SiteHeader(): React.ReactElement {
                   aria-hidden
                   className="size-1.5 rounded-full bg-success"
                 />
-                <span>{t("Let's talk")}</span>
-              </Link>
-              <div role="group" aria-label="Language" className="flex gap-2 px-4 py-3">
+                <span>{t("Book a call")}</span>
+              </BookIntro>
+              <div role="group" aria-label={t("Language")} className="flex gap-2 px-4 py-3">
                 {LANGUAGES.map((code) => (
                   <button
                     key={code}

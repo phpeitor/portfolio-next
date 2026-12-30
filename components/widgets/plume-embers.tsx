@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { useReducedMotion } from "motion/react"
 
 import { cn } from "@/lib/utils"
 import {
@@ -11,6 +10,7 @@ import {
   trackPointer,
 } from "@/lib/plume-geometry"
 import { STACK_ICONS } from "@/lib/stack-icons"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 // Animated layer for the smoke/ink plume rising from the cap in
 // contact-cover-image.png: a few slow motes and the odd glint, kept sparse so

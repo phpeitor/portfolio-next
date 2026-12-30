@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { useReducedMotion } from "motion/react"
 
 import { cn } from "@/lib/utils"
 import {
@@ -10,6 +9,7 @@ import {
   igniteProgress,
   trackPointer,
 } from "@/lib/plume-geometry"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 // Brings the ink plume of contact-cover-image.png to life in WebGL, kept calm
 // on purpose — it reads as ink drifting in water, not as a fire effect:

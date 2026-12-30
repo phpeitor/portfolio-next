@@ -37,10 +37,10 @@ import {
 } from "@/lib/content"
 import { INTL_LOCALES } from "@/lib/i18n"
 import {
-  LEAD_MINUTES,
   SLOT_MINUTES,
-  isBookable,
-  nearestBookable,
+  inStudioHours,
+  isFree,
+  nearestFree,
   parsePick,
   toDateInput,
   toTimeInput,
@@ -1215,8 +1215,6 @@ function RescheduleDialog({
 }: RescheduleProps): React.ReactElement {
   const { t, language } = useLanguage()
   const original = Date.parse(booking.start)
-  // The administrator isn't held to the visitor's lead time.
-  const relaxed = (now: number): number => now - LEAD_MINUTES * MINUTE
 
   const [day, setDay] = React.useState(() => toDateInput(original))
   const [time, setTime] = React.useState(() => toTimeInput(original))
@@ -1234,15 +1232,17 @@ function RescheduleDialog({
       setNotice(null)
       return
     }
-    const at = nearestBookable(picked, relaxed(now), others)
+    const at = nearestFree(picked, now, others)
     setDay(toDateInput(at))
     setTime(toTimeInput(at))
     setNotice(at !== picked ? "moved" : null)
   }
 
   const when = parsePick(day, time)
-  const valid = isBookable(when, relaxed(nowMs), others)
+  const valid = isFree(when, nowMs, others)
   const changed = when !== original
+  // Allowed, but worth a second look.
+  const exception = valid && !inStudioHours(when)
 
   const format = (ms: number, timeZone?: string): string =>
     new Intl.DateTimeFormat(INTL_LOCALES[language], {
@@ -1359,8 +1359,15 @@ function RescheduleDialog({
             ) : null}
           </p>
           <p className="mt-1 font-mono text-[11px] leading-[1.6] tracking-[0.02em] text-muted-ink">
-            {t("Hours")}: {STUDIO_HOURS.open}–{STUDIO_HOURS.close} ·{" "}
+            {t("Hours")}: {t("Mon–Fri, no holidays")} · {STUDIO_HOURS.open}–{STUDIO_HOURS.close} ·{" "}
             {t("Lima time")}
+          </p>
+          <p aria-live="polite">
+            {exception ? (
+              <span className="mt-3 block rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-[13px] leading-[1.5] text-ink">
+                {t("Outside your usual hours. You can still move it here as an exception.")}
+              </span>
+            ) : null}
           </p>
 
           <Button
