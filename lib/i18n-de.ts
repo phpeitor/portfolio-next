@@ -96,6 +96,9 @@ export const DE: Record<string, string> = {
   "the architecture users never see, and the interface they feel every second.":
     "wichtig ist – die Architektur, die Nutzer nie sehen, und die Oberfläche, die sie jede Sekunde spüren.",
   "Token usage": "Token-Nutzung",
+  "Show token usage details": "Details zur Token-Nutzung anzeigen",
+  "Hide token usage details": "Details zur Token-Nutzung ausblenden",
+  "Share of usage by model": "Nutzungsanteil pro Modell",
   tokens: "Tokens",
   Updated: "Aktualisiert",
   "See breakdown": "Details ansehen",

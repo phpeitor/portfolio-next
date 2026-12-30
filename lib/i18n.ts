@@ -133,6 +133,9 @@ const ES: Record<string, string> = {
   "the architecture users never see, and the interface they feel every second.":
     "la arquitectura que los usuarios nunca ven y la interfaz que sienten cada segundo.",
   "Token usage": "Uso de tokens",
+  "Show token usage details": "Mostrar detalles del uso de tokens",
+  "Hide token usage details": "Ocultar detalles del uso de tokens",
+  "Share of usage by model": "Porcentaje de uso por modelo",
   tokens: "tokens",
   Updated: "Actualizado",
   "See breakdown": "Ver detalle",
