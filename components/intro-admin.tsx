@@ -29,6 +29,7 @@ import {
   type DayRange,
 } from "@/components/intro-admin-calendar"
 import { IntroAdminGate } from "@/components/intro-admin-gate"
+import { IntroAdminStats } from "@/components/intro-admin-stats"
 import { useLanguage } from "@/components/language-provider"
 import {
   INTRO_MINUTES,
@@ -49,6 +50,8 @@ import {
   toTimeInput,
 } from "@/lib/intro-rules"
 import type { IntroBooking, IntroStatus } from "@/lib/intro-store"
+import type { SiteStats } from "@/lib/site-stats"
+import { markOwner } from "@/lib/track"
 import { cn } from "@/lib/utils"
 
 /*
@@ -114,7 +117,8 @@ const GATE_ERROR: Record<GateError, string> = {
 /** The device's clock, read from handlers and timers (never during render). */
 const clock = (): number => new Date().getTime()
 
-type Loaded = { bookings: IntroBooking[] } | { error: GateError }
+type Listing = { bookings: IntroBooking[]; visits: SiteStats | null }
+type Loaded = Listing | { error: GateError }
 
 /** Fetch the list with a token; says why when it is refused. */
 async function fetchBookings(token: string): Promise<Loaded> {
@@ -127,7 +131,7 @@ async function fetchBookings(token: string): Promise<Loaded> {
     if (response.status === 429) return { error: "rate-limited" }
     if (response.status === 503) return { error: "not-configured" }
     if (!response.ok) return { error: "network" }
-    return (await response.json()) as { bookings: IntroBooking[] }
+    return (await response.json()) as Listing
   } catch {
     return { error: "network" }
   }
@@ -171,6 +175,7 @@ export function IntroAdmin(): React.ReactElement {
   const [checking, setChecking] = React.useState(false)
 
   const [bookings, setBookings] = React.useState<IntroBooking[]>([])
+  const [visits, setVisits] = React.useState<SiteStats | null>(null)
   const [nowMs, setNowMs] = React.useState(0)
   const [filter, setFilter] = React.useState<Filter>("upcoming")
   const [range, setRange] = React.useState<DayRange | null>(null)
@@ -196,22 +201,29 @@ export function IntroAdmin(): React.ReactElement {
     return () => window.clearTimeout(id)
   }, [toast])
 
+  const show = React.useCallback((listing: Listing): void => {
+    setBookings(listing.bookings)
+    setVisits(listing.visits)
+    setNowMs(clock())
+    markOwner()
+  }, [])
+
   // Load the list with a token. Resolves to the reason when it is refused.
   const load = React.useCallback(
     async (withToken: string): Promise<GateError | null> => {
       const result = await fetchBookings(withToken)
       if ("error" in result) return result.error
-      setBookings(result.bookings)
-      setNowMs(clock())
+      show(result)
       return null
     },
-    []
+    [show]
   )
 
   const lock = React.useCallback((reason: GateError | null = null): void => {
     window.sessionStorage.removeItem(TOKEN_KEY)
     setToken(null)
     setBookings([])
+    setVisits(null)
     setGateError(reason)
   }, [])
 
@@ -228,8 +240,7 @@ export function IntroAdmin(): React.ReactElement {
       if (cancelled) return
       if ("error" in result) window.sessionStorage.removeItem(TOKEN_KEY)
       else {
-        setBookings(result.bookings)
-        setNowMs(clock())
+        show(result)
         setToken(kept)
       }
       setRestored(true)
@@ -237,7 +248,7 @@ export function IntroAdmin(): React.ReactElement {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [show])
 
   const unlock = async (candidate: string): Promise<void> => {
     if (!candidate || checking) return
@@ -1134,6 +1145,16 @@ export function IntroAdmin(): React.ReactElement {
               ) : null}
             </div>
           </div>
+
+          {visits ? (
+            <IntroAdminStats
+              stats={visits}
+              reservedOn={bookings.map((booking) =>
+                fmt.dayKey.format(new Date(booking.createdAt))
+              )}
+              today={todayKey}
+            />
+          ) : null}
         </div>
 
         {/* Cancel */}

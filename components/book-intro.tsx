@@ -24,6 +24,7 @@ import { INTL_LOCALES } from "@/lib/i18n"
 import { googleCalendarHref, icsHref } from "@/lib/intro-calendar"
 import { CONTACT_MAX, parseContact } from "@/lib/intro-contact"
 import { freeSlots, isBookable, startOfDay } from "@/lib/intro-rules"
+import { track } from "@/lib/track"
 import { cn } from "@/lib/utils"
 
 /*
@@ -142,6 +143,7 @@ export function BookIntro({
   // during render, so server and client markup always agree.
   const onOpenChange = (next: boolean): void => {
     if (next) {
+      track("open", language)
       const now = Date.now()
       setNowMs(now)
       setNotice(null)
