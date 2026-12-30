@@ -62,6 +62,7 @@ const ES: Record<string, string> = {
   "Fractional · Build · Advisory": "Fractional · Desarrollo · Asesoría",
   Site: "Sitio",
   "Start a project": "Iniciar un proyecto",
+  "Manage bookings": "Gestionar citas",
   "Independent developer building AI-first SaaS products. Available for selected engagements.":
     "Desarrollador independiente que construye productos SaaS con IA. Disponible para proyectos seleccionados.",
   Now: "Ahora",

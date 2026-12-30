@@ -309,6 +309,9 @@ export const STUDIO_TIMEZONE = "America/Lima"
 export const STUDIO_HOURS = { open: "09:00", close: "20:00" } as const
 export const INTRO_MINUTES = 20
 
+// Private list of intro reservations; the page itself asks for the token.
+export const INTRO_ADMIN_PATH = "/admin/intro"
+
 export const FOOTER_COLUMNS = [
   {
     title: "Site",
@@ -325,6 +328,7 @@ export const FOOTER_COLUMNS = [
     links: [
       ["amvsoft.tech", `mailto:${CONTACT_EMAIL}`],
       ["Start a project", WHATSAPP_URL],
+      ["Manage bookings", INTRO_ADMIN_PATH],
     ],
   },
   {

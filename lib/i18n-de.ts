@@ -45,6 +45,7 @@ export const DE: Record<string, string> = {
   "Fractional · Build · Advisory": "Fractional · Entwicklung · Beratung",
   Site: "Website",
   "Start a project": "Projekt starten",
+  "Manage bookings": "Termine verwalten",
   "Independent developer building AI-first SaaS products. Available for selected engagements.":
     "Freier Entwickler, der KI-basierte SaaS-Produkte baut. Verfügbar für ausgewählte Projekte.",
   Now: "Aktuell",

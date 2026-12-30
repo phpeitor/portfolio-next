@@ -2,9 +2,10 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { LockSimpleIcon } from "@phosphor-icons/react"
 
 import { SectionShell } from "@/components/section-shell"
-import { FOOTER_COLUMNS } from "@/lib/content"
+import { FOOTER_COLUMNS, INTRO_ADMIN_PATH } from "@/lib/content"
 import { useLanguage } from "@/components/language-provider"
 import { getCurrentQuarter } from "@/lib/availability"
 
@@ -46,6 +47,13 @@ export function SiteFooter(): React.ReactElement {
                       className="text-sm text-body transition-colors hover:text-ink"
                     >
                       {t(label)}
+                      {href === INTRO_ADMIN_PATH && (
+                        <LockSimpleIcon
+                          size={12}
+                          aria-hidden
+                          className="ml-1.5 inline-block align-[-1px] text-muted-ink"
+                        />
+                      )}
                     </Link>
                   </li>
                 ))}
