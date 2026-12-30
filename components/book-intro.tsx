@@ -35,8 +35,8 @@ import { cn } from "@/lib/utils"
  *   2. With the time reserved, the dialog shows the meeting link and a button
  *      that opens WhatsApp with a ready-made message to the developer.
  *
- * Only free times are offered (lib/intro-rules.ts): far enough ahead, with the
- * whole call inside the studio's hours, and clear of the times already
+ * Only free times are offered (lib/intro-rules.ts): far enough ahead, on a
+ * working day, with the whole call inside the studio's hours, and clear of the times already
  * reserved. Days and times are in the visitor's own clock. The message itself
  * is sent by the visitor from their own WhatsApp through a wa.me link.
  */

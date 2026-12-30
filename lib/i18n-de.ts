@@ -70,6 +70,8 @@ export const DE: Record<string, string> = {
   "Choose a time": "Uhrzeit wählen",
   "No free times that day. Pick another one.": "An diesem Tag ist nichts mehr frei. Wähle einen anderen.",
   "Times are shown in your local time.": "Die Zeiten gelten in deiner Ortszeit.",
+  "Choose a day and time in the future.": "Wähle einen Tag und eine Uhrzeit in der Zukunft.",
+  "Mon–Fri, no holidays": "Mo–Fr, außer Feiertage",
   "Manage bookings": "Termine verwalten",
   "Independent developer building AI-first SaaS products. Available for selected engagements.":
     "Freier Entwickler, der KI-basierte SaaS-Produkte baut. Verfügbar für ausgewählte Projekte.",

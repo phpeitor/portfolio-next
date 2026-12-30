@@ -1359,7 +1359,7 @@ function RescheduleDialog({
             ) : null}
           </p>
           <p className="mt-1 font-mono text-[11px] leading-[1.6] tracking-[0.02em] text-muted-ink">
-            {t("Hours")}: {STUDIO_HOURS.open}–{STUDIO_HOURS.close} ·{" "}
+            {t("Hours")}: {t("Mon–Fri, no holidays")} · {STUDIO_HOURS.open}–{STUDIO_HOURS.close} ·{" "}
             {t("Lima time")}
           </p>
 

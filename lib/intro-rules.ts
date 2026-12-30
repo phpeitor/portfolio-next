@@ -1,7 +1,8 @@
 // Rules for "Book a 20-min intro", shared by the dialog (to guide the pick)
-// and the API (the source of truth): how far ahead, inside which hours, and
-// never on top of another reservation. Pure functions over epoch ms.
+// and the API (the source of truth): how far ahead, on a working day, inside
+// which hours, and never on top of another reservation. Pure functions over epoch ms.
 import { INTRO_MINUTES, STUDIO_HOURS, STUDIO_TIMEZONE } from "@/lib/content"
+import { isPeruHoliday } from "@/lib/holidays-pe"
 
 /** A request must be at least this far ahead… */
 export const LEAD_MINUTES = 30
@@ -20,17 +21,27 @@ const CLOSE_MIN = toMinutes(STUDIO_HOURS.close)
 
 const studioClock = new Intl.DateTimeFormat("en-GB", {
   timeZone: STUDIO_TIMEZONE,
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
   hour: "2-digit",
   minute: "2-digit",
   hourCycle: "h23",
 })
 
-/** Minutes past midnight in the developer's timezone. */
-function studioMinutes(ms: number): number {
+/** Minutes past midnight in the developer's timezone, and whether that day is
+ *  a working one: Monday to Friday, not a national holiday. */
+function studioTime(ms: number): { minutes: number; workday: boolean } {
   const parts = studioClock.formatToParts(new Date(ms))
   const read = (type: string): number =>
     Number(parts.find((part) => part.type === type)?.value ?? 0)
-  return read("hour") * 60 + read("minute")
+  const [year, month, day] = [read("year"), read("month"), read("day")]
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+  return {
+    minutes: read("hour") * 60 + read("minute"),
+    workday:
+      weekday !== 0 && weekday !== 6 && !isPeruHoliday(year, month, day),
+  }
 }
 
 /** First moment a call may start after `nowMs`: lead time, on a slot. */
@@ -45,8 +56,8 @@ export function overlaps(a: number, b: number): boolean {
 
 /**
  * The nearest bookable start at or after `ms`: on a slot, not before the
- * earliest one, with the whole call inside the studio's hours, and clear of
- * every start in `taken`. The studio's timezone has no daylight saving, so
+ * earliest one, on a working day, with the whole call inside the studio's
+ * hours, and clear of every start in `taken`. The studio's timezone has no daylight saving, so
  * shifting by minutes is exact.
  */
 export function nearestBookable(
@@ -57,13 +68,13 @@ export function nearestBookable(
   let at = Math.ceil(Math.max(ms, earliestSlot(nowMs)) / SLOT) * SLOT
   // Bounded: a fully booked stretch simply walks forward slot by slot.
   for (let i = 0; i < 5000; i++) {
-    const minutes = studioMinutes(at)
-    if (minutes < OPEN_MIN) {
+    const { minutes, workday } = studioTime(at)
+    if (workday && minutes < OPEN_MIN) {
       at += (OPEN_MIN - minutes) * MINUTE
       continue
     }
-    if (minutes + INTRO_MINUTES > CLOSE_MIN) {
-      // Too late that day: first slot of the next one.
+    if (!workday || minutes + INTRO_MINUTES > CLOSE_MIN) {
+      // Closed or too late that day: first slot of the next one.
       at += (24 * 60 - minutes + OPEN_MIN) * MINUTE
       continue
     }

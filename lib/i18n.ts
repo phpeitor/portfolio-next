@@ -89,6 +89,8 @@ const ES: Record<string, string> = {
   "Choose a time": "Elige una hora",
   "No free times that day. Pick another one.": "No quedan horarios ese día. Elige otro.",
   "Times are shown in your local time.": "Los horarios están en tu hora local.",
+  "Choose a day and time in the future.": "Elige un día y una hora futuros.",
+  "Mon–Fri, no holidays": "Lun–vie, sin feriados",
   "Manage bookings": "Gestionar citas",
   "Independent developer building AI-first SaaS products. Available for selected engagements.":
     "Desarrollador independiente que construye productos SaaS con IA. Disponible para proyectos seleccionados.",
