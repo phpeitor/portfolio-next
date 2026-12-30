@@ -67,9 +67,19 @@ const NOTICE_TEXT: Record<Exclude<Notice, null>, string> = {
   error: "Couldn't reserve the time. Try again.",
 }
 
-type Props = { className?: string }
+type Props = {
+  className?: string
+  /** Trigger content. Defaults to the full label. */
+  children?: React.ReactNode
+  /** Called after the dialog closes. */
+  onClosed?: () => void
+}
 
-export function BookIntro({ className }: Props): React.ReactElement {
+export function BookIntro({
+  className,
+  children,
+  onClosed,
+}: Props): React.ReactElement {
   const { t, language } = useLanguage()
   const [open, setOpen] = React.useState(false)
   const [name, setName] = React.useState("")
@@ -121,6 +131,7 @@ export function BookIntro({ className }: Props): React.ReactElement {
         .catch(() => undefined)
     }
     setOpen(next)
+    if (!next) onClosed?.()
   }
 
   React.useEffect(() => {
@@ -230,7 +241,7 @@ export function BookIntro({ className }: Props): React.ReactElement {
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Trigger asChild>
         <Button variant="outline" className={className}>
-          {t("Book a 20-min intro")}
+          {children ?? t("Book a 20-min intro")}
         </Button>
       </Dialog.Trigger>
 

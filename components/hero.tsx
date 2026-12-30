@@ -3,9 +3,10 @@
 import * as React from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { motion, useReducedMotion } from "motion/react"
-import { ArrowDownIcon, ArrowUpRightIcon } from "@phosphor-icons/react"
+import { motion } from "motion/react"
+import { ArrowDownIcon } from "@phosphor-icons/react"
 
+import { BookIntro } from "@/components/book-intro"
 import { Button } from "@/components/ui/button"
 import {
   DayNightSwitch,
@@ -16,6 +17,7 @@ import { TokenUsage as HeroWidget } from "@/components/widgets/token-usage"
 import { useLanguage } from "@/components/language-provider"
 import type { ModelRankings } from "@/lib/model-rankings"
 import { getCurrentQuarter } from "@/lib/availability"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 // Day vs. night background media. The day clip is the bright blue-sky scene;
 // the night clip is the warm golden-hour scene. Posters are the first frame of
@@ -189,7 +191,7 @@ export function Hero({
         <div className="flex flex-1 items-center">
           {/* const CONTENT_FRAME = "mx-auto w-full max-w-[1480px] px-6 sm:px-10 lg:px-14" */}
           <div className={CONTENT_FRAME}>
-            <div className="max-w-[640px]">
+            <div className="max-w-[760px]">
               <motion.p
                 {...reveal(0.2)}
                 className="caption-uppercase text-overlay-cream/70"
@@ -221,21 +223,13 @@ export function Hero({
                 {...reveal(0.48)}
                 className="mt-9 flex flex-wrap items-center gap-3"
               >
-                <Button
-                  asChild
-                  className="h-11 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary-active focus-visible:ring-primary/40"
-                >
-                  <Link href="#work">
-                    {t("View selected work")}
-                    <ArrowUpRightIcon size={16} weight="bold" />
-                  </Link>
-                </Button>
+                <BookIntro className="h-11 rounded-md border-transparent bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary-active hover:text-primary-foreground focus-visible:ring-primary/40 aria-expanded:bg-primary-active aria-expanded:text-primary-foreground" />
                 <Button
                   asChild
                   variant="ghost"
                   className="h-11 rounded-md border border-overlay-cream/25 bg-overlay-cream/[0.06] px-5 text-sm font-medium text-overlay-cream backdrop-blur-[2px] hover:bg-overlay-cream/15 hover:text-overlay-cream"
                 >
-                  <Link href="#contact">{t("Get in touch")}</Link>
+                  <Link href="#work">{t("View selected work")}</Link>
                 </Button>
               </motion.div>
             </div>

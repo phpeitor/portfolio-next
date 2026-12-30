@@ -5,6 +5,7 @@ import { Approach } from "@/components/approach"
 import { Capabilities } from "@/components/capabilities"
 import { Contact } from "@/components/contact"
 import { Hero } from "@/components/hero"
+import { MobileBookBar } from "@/components/mobile-book-bar"
 import { PracticeStrip } from "@/components/practice-strip"
 import { SelectedWork } from "@/components/selected-work"
 import { Stack } from "@/components/stack"
@@ -77,6 +78,7 @@ export default async function Page(): Promise<React.ReactElement> {
       <Approach />
       <Stack />
       <Contact />
+      <MobileBookBar />
     </main>
   )
 }

@@ -1,6 +1,8 @@
 import { DE } from "@/lib/i18n-de"
 
 export const LANGUAGES = ["en", "es", "de"] as const
+// Remembers the visitor's choice so the server renders in it.
+export const LANGUAGE_COOKIE = "language"
 export type Language = (typeof LANGUAGES)[number]
 
 export const LANGUAGE_LABELS: Record<Language, { code: string; name: string }> = {
@@ -62,6 +64,22 @@ const ES: Record<string, string> = {
   "Fractional · Build · Advisory": "Fractional · Desarrollo · Asesoría",
   Site: "Sitio",
   "Start a project": "Iniciar un proyecto",
+  "Book a call": "Agendar llamada",
+  "Language": "Idioma",
+  "Peru · UTC -5": "Perú · UTC -5",
+  "AI-first SaaS products": "Productos SaaS con IA",
+  "Data platform": "Plataforma de datos",
+  "Web Platform": "Plataforma web",
+  "Product UX": "UX de producto",
+  "Commercial": "Comercial",
+  "Teams": "Equipos",
+  "Data viz": "Visualización",
+  "Components": "Componentes",
+  "Multi-vendor": "Multivendedor",
+  "Storefront": "Tienda",
+  "Photography": "Fotografía",
+  "Galleries": "Galerías",
+  "Portfolios": "Portafolios",
   "Manage bookings": "Gestionar citas",
   "Independent developer building AI-first SaaS products. Available for selected engagements.":
     "Desarrollador independiente que construye productos SaaS con IA. Disponible para proyectos seleccionados.",

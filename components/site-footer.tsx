@@ -17,8 +17,8 @@ export function SiteFooter(): React.ReactElement {
   return (
     <footer className="bg-canvas pt-14 pb-10">
       <SectionShell>
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-5 md:gap-x-8">
-          <div className="col-span-2 md:col-span-2">
+        <div className="grid grid-cols-2 gap-8 md:grid-cols-4 lg:grid-cols-[minmax(0,1fr)_repeat(4,max-content)] lg:gap-x-16">
+          <div className="col-span-2 md:col-span-4 lg:col-span-1">
             <Link
               href="#top"
               className="inline-flex items-baseline gap-1.5 text-[15px] font-medium tracking-[-0.01em] text-ink"
@@ -67,14 +67,14 @@ export function SiteFooter(): React.ReactElement {
               <li className="text-ink">
                 {getCurrentQuarter()} · 2 {t("slots")}
               </li>
-              <li className="text-body">Remote · Perú</li>
+              <li className="text-body">{t("Remote · Perú")}</li>
             </ul>
           </div>
         </div>
 
         <div className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-hairline-soft pt-6 font-mono text-[11px] tracking-[0.06em] text-muted-ink">
           <span>
-            © {year} · Designed &amp; built with care by{" "}
+            © {year} · {t("Designed & built with care by")}{" "}
             <Link
               href="https://www.instagram.com/amvsoft.tech"
               className="text-body transition-colors hover:text-ink"

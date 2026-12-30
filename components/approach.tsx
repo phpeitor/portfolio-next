@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { motion, useInView, useReducedMotion, type Variants } from "motion/react"
+import { motion, useInView, type Variants } from "motion/react"
 import { PauseIcon, PlayIcon } from "@phosphor-icons/react"
 
 import { Reveal, RevealGroup } from "@/components/reveal"
@@ -11,6 +11,7 @@ import { REVEAL_EASE } from "@/lib/motion"
 import { useLanguage } from "@/components/language-provider"
 import { cn } from "@/lib/utils"
 import type { ApproachScene } from "@/components/widgets/approach-scene"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 /*
  * Approach: four steps told by one 3D object.

@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { LanguageProvider } from "@/components/language-provider"
 import { SITE_URL } from "@/lib/content"
+import { getRequestLanguage } from "@/lib/request-language"
 import { cn } from "@/lib/utils"
 
 const fontSans = Geist({ subsets: ["latin"], variable: "--font-sans" })
@@ -36,10 +37,11 @@ type RootLayoutProps = Readonly<{
   children: React.ReactNode
 }>
 
-export default function RootLayout({ children }: RootLayoutProps) {
+export default async function RootLayout({ children }: RootLayoutProps) {
+  const language = await getRequestLanguage()
   return (
     <html
-      lang="en"
+      lang={language}
       suppressHydrationWarning
       className={cn(
         "font-sans antialiased",
@@ -48,7 +50,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
       )}
     >
       <body>
-        <LanguageProvider>
+        <LanguageProvider initialLanguage={language}>
           <SiteChrome>
             <SiteHeader />
           </SiteChrome>
