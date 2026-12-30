@@ -4,6 +4,8 @@ import * as React from "react"
 import { Dialog } from "radix-ui"
 import {
   ArrowUpRightIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
   CheckIcon,
   CopyIcon,
   VideoCameraIcon,
@@ -14,19 +16,11 @@ import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/components/language-provider"
 import {
   MEETING_BASE_URL,
-  STUDIO_HOURS,
   STUDIO_TIMEZONE,
   WHATSAPP_URL,
 } from "@/lib/content"
 import { INTL_LOCALES } from "@/lib/i18n"
-import {
-  SLOT_MINUTES,
-  isBookable,
-  nearestBookable,
-  parsePick,
-  toDateInput,
-  toTimeInput,
-} from "@/lib/intro-rules"
+import { freeSlots, isBookable, startOfDay } from "@/lib/intro-rules"
 import { cn } from "@/lib/utils"
 
 /*
@@ -34,21 +28,28 @@ import { cn } from "@/lib/utils"
  *
  * Two steps in one dialog:
  *
- *   1. The visitor picks a day and time and reserves it. The server
+ *   1. The visitor picks a day, then one of its free times, and reserves it.
+ *      The server
  *      (app/api/intro) checks the rules again, refuses a time someone else
  *      already holds, stores the reservation and creates the meeting room.
  *   2. With the time reserved, the dialog shows the meeting link and a button
  *      that opens WhatsApp with a ready-made message to the developer.
  *
- * Only bookable times can stay selected (lib/intro-rules.ts): far enough
- * ahead, with the whole call inside the studio's hours, and clear of the
- * times already reserved. A pick outside that moves forward to the nearest
- * time that fits. The message itself is sent by the visitor from their own
- * WhatsApp through a wa.me link.
+ * Only free times are offered (lib/intro-rules.ts): far enough ahead, with the
+ * whole call inside the studio's hours, and clear of the times already
+ * reserved. Days and times are in the visitor's own clock. The message itself
+ * is sent by the visitor from their own WhatsApp through a wa.me link.
  */
 
 const FIELD =
   "h-10 w-full rounded-md border border-hairline-strong bg-canvas px-3 text-sm text-ink outline-none transition-colors placeholder:text-muted-soft focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20"
+
+// No transition: the choice has to show the instant it is made.
+const CHOICE =
+  "rounded-md border border-hairline-strong bg-canvas text-ink outline-none hover:border-ink focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20 disabled:pointer-events-none disabled:border-transparent disabled:bg-transparent disabled:text-muted-soft aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-canvas"
+
+const PAGER =
+  "flex size-8 items-center justify-center rounded-md text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-30"
 
 async function fetchTaken(): Promise<number[]> {
   const response = await fetch("/api/intro", { cache: "no-store" })
@@ -56,6 +57,18 @@ async function fetchTaken(): Promise<number[]> {
   const data = (await response.json()) as { taken?: string[] }
   return (data.taken ?? []).map((value) => Date.parse(value))
 }
+
+// Days shown at once, and how many such pages can be browsed.
+const PAGE_DAYS = 14
+const PAGES = 4
+
+// Parts of the day the times are grouped in, by first hour.
+const DAY_PARTS = [
+  { label: "Night", from: 0, to: 6 },
+  { label: "Morning", from: 6, to: 12 },
+  { label: "Afternoon", from: 12, to: 18 },
+  { label: "Evening", from: 18, to: 24 },
+] as const
 
 // What the line under the fields is reporting, besides the two clocks.
 type Notice = "moved" | "taken" | "rate" | "error" | null
@@ -83,8 +96,11 @@ export function BookIntro({
   const { t, language } = useLanguage()
   const [open, setOpen] = React.useState(false)
   const [name, setName] = React.useState("")
-  const [day, setDay] = React.useState("")
-  const [time, setTime] = React.useState("10:00")
+  // Local midnight of the chosen day, and the chosen start (ms).
+  const [day, setDay] = React.useState(0)
+  const [start, setStart] = React.useState<number | null>(null)
+  const [page, setPage] = React.useState(0)
+  const [loading, setLoading] = React.useState(false)
   // The visitor's clock (ms). Set when the dialog opens and refreshed while
   // it stays open, so the earliest bookable time never goes stale.
   const [nowMs, setNowMs] = React.useState(0)
@@ -99,36 +115,47 @@ export function BookIntro({
   } | null>(null)
   const [copied, setCopied] = React.useState(false)
 
+  // Show the page of days that holds `ms`, with its day chosen.
+  const showDay = (ms: number, now: number): void => {
+    const target = startOfDay(ms)
+    setDay(target)
+    for (let i = 0; i < PAGES; i++) {
+      if (target < startOfDay(now, (i + 1) * PAGE_DAYS)) {
+        setPage(i)
+        return
+      }
+    }
+  }
+
   // Everything that depends on "now" is set when the dialog opens, never
   // during render, so server and client markup always agree.
   const onOpenChange = (next: boolean): void => {
     if (next) {
       const now = Date.now()
-      const tomorrow = new Date(now)
-      tomorrow.setDate(tomorrow.getDate() + 1)
-      // Keep an earlier pick if it still fits; otherwise suggest tomorrow at
-      // the same hour, moved into the studio's hours.
-      const kept = parsePick(day, time)
-      const start = isBookable(kept, now)
-        ? kept
-        : nearestBookable(parsePick(toDateInput(tomorrow.getTime()), time || "10:00"), now)
-      setDay(toDateInput(start))
-      setTime(toTimeInput(start))
       setNowMs(now)
       setNotice(null)
       setReserved(null)
       setCopied(false)
-      // Then learn which times are taken and step off one if needed.
+      setLoading(true)
+      showDay(start ?? now, now)
+      // Learn which times are taken, then open on the first day with room. A
+      // failure is not fatal: the server checks again when reserving.
       void fetchTaken()
-        .then((list) => {
+        .catch(() => [])
+        .then((list: number[]) => {
           setTaken(list)
-          const free = nearestBookable(start, Date.now(), list)
-          if (free !== start) {
-            setDay(toDateInput(free))
-            setTime(toTimeInput(free))
+          setLoading(false)
+          // Keep an earlier pick if it is still free.
+          if (start !== null && isBookable(start, now, list)) return
+          setStart(null)
+          for (let i = 0; i < PAGE_DAYS * PAGES; i++) {
+            const candidate = startOfDay(now, i)
+            if (freeSlots(candidate, now, list).length > 0) {
+              showDay(candidate, now)
+              return
+            }
           }
         })
-        .catch(() => undefined)
     }
     setOpen(next)
     if (!next) onClosed?.()
@@ -140,27 +167,41 @@ export function BookIntro({
     return () => window.clearInterval(id)
   }, [open])
 
-  // Accept a pick, moving it forward when it is not bookable: a day or hour
-  // that has gone by, a time outside the studio's hours, or a taken one.
-  const pick = (nextDay: string, nextTime: string): void => {
-    const now = Date.now()
-    const picked = parsePick(nextDay, nextTime)
-    setNowMs(now)
-    if (Number.isNaN(picked)) {
-      setDay(nextDay)
-      setTime(nextTime)
-      setNotice(null)
-      return
-    }
-    const at = nearestBookable(picked, now, taken)
-    setDay(toDateInput(at))
-    setTime(toTimeInput(at))
-    setNotice(at !== picked ? "moved" : null)
+  const days = React.useMemo(
+    () =>
+      open && nowMs
+        ? Array.from({ length: PAGE_DAYS }, (_, i) => {
+            const ms = startOfDay(nowMs, page * PAGE_DAYS + i)
+            return { ms, slots: freeSlots(ms, nowMs, taken) }
+          })
+        : [],
+    [open, nowMs, page, taken]
+  )
+
+  const pickDay = (ms: number): void => {
+    setDay(ms)
+    setStart(null)
+    setNotice(null)
   }
 
-  const when = parsePick(day, time)
-  const valid = isBookable(when, nowMs, taken)
-  const minDay = nowMs ? toDateInput(nearestBookable(nowMs, nowMs)) : undefined
+  const turnPage = (next: number): void => {
+    setPage(next)
+    for (let i = 0; i < PAGE_DAYS; i++) {
+      const candidate = startOfDay(nowMs, next * PAGE_DAYS + i)
+      if (freeSlots(candidate, nowMs, taken).length > 0) {
+        pickDay(candidate)
+        return
+      }
+    }
+  }
+
+  const valid = start !== null && isBookable(start, nowMs, taken)
+  const offered = days.find((entry) => entry.ms === day)?.slots ?? []
+  // The server may suggest a start between two offered ones: list it as well.
+  const slots =
+    valid && startOfDay(start) === day && !offered.includes(start)
+      ? [...offered, start].sort((a, b) => a - b)
+      : offered
 
   const locale = INTL_LOCALES[language]
   const format = (ms: number, timeZone?: string): string =>
@@ -174,12 +215,27 @@ export function BookIntro({
       timeZoneName: "short",
     }).format(new Date(ms))
 
-  const shown = reserved?.start ?? (valid ? when : NaN)
+  const dayFormat = (options: Intl.DateTimeFormatOptions) => {
+    const formatter = new Intl.DateTimeFormat(locale, options)
+    return (ms: number): string => formatter.format(new Date(ms))
+  }
+  const weekday = dayFormat({ weekday: "short" })
+  const fullDay = dayFormat({ weekday: "long", day: "numeric", month: "long" })
+  const month = dayFormat({ month: "short", year: "numeric" })
+  const clock = dayFormat({ hour: "numeric", minute: "2-digit" })
+  const months =
+    days.length > 0
+      ? [...new Set([month(days[0].ms), month(days[days.length - 1].ms)])].join(
+          " – "
+        )
+      : ""
+
+  const shown = reserved?.start ?? (valid ? start : NaN)
   const yours = Number.isNaN(shown) ? "" : format(shown)
   const mine = Number.isNaN(shown) ? "" : format(shown, STUDIO_TIMEZONE)
 
   const reserveTime = async (): Promise<void> => {
-    if (busy || !valid) return
+    if (busy || !valid || start === null) return
     setBusy(true)
     setNotice(null)
     try {
@@ -187,7 +243,7 @@ export function BookIntro({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          start: new Date(when).toISOString(),
+          start: new Date(start).toISOString(),
           name: name.trim(),
         }),
       })
@@ -203,10 +259,11 @@ export function BookIntro({
           taken: string[]
         }
         const next = Date.parse(data.suggestion)
+        const now = Date.now()
         setTaken(data.taken.map((value) => Date.parse(value)))
-        setNowMs(Date.now())
-        setDay(toDateInput(next))
-        setTime(toTimeInput(next))
+        setNowMs(now)
+        showDay(next, now)
+        setStart(next)
         setNotice(data.reason === "taken" ? "taken" : "moved")
       } else {
         setNotice(response.status === 429 ? "rate" : "error")
@@ -326,77 +383,150 @@ export function BookIntro({
             </>
           ) : (
             <>
-              <div className="mt-6 grid grid-cols-2 gap-3">
-                <label className="col-span-2 flex flex-col gap-1.5">
-                  <span className="eyebrow text-muted-ink">{t("Name")}</span>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    autoComplete="name"
-                    maxLength={80}
-                    placeholder={t("Your name")}
-                    className={FIELD}
-                  />
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className="eyebrow text-muted-ink">{t("Day")}</span>
-                  <input
-                    type="date"
-                    value={day}
-                    min={minDay}
-                    onChange={(event) => pick(event.target.value, time)}
-                    className={FIELD}
-                  />
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className="eyebrow text-muted-ink">{t("Time")}</span>
-                  <input
-                    type="time"
-                    value={time}
-                    step={SLOT_MINUTES * 60}
-                    onChange={(event) => pick(day, event.target.value)}
-                    className={FIELD}
-                  />
-                </label>
+              <label className="mt-5 flex flex-col gap-1.5">
+                <span className="eyebrow text-muted-ink">{t("Name")}</span>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  autoComplete="name"
+                  maxLength={80}
+                  placeholder={t("Your name")}
+                  className={FIELD}
+                />
+              </label>
+
+              <div role="group" aria-label={t("Day")} className="mt-4">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="eyebrow text-muted-ink">
+                    {t("Day")} · {months}
+                  </span>
+                  <span className="-mr-1.5 flex gap-1">
+                    <button
+                      type="button"
+                      aria-label={t("Earlier days")}
+                      disabled={page === 0 || loading}
+                      onClick={() => turnPage(page - 1)}
+                      className={PAGER}
+                    >
+                      <CaretLeftIcon size={14} weight="bold" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("Later days")}
+                      disabled={page === PAGES - 1 || loading}
+                      onClick={() => turnPage(page + 1)}
+                      className={PAGER}
+                    >
+                      <CaretRightIcon size={14} weight="bold" aria-hidden />
+                    </button>
+                  </span>
+                </div>
+                <div className="mt-1.5 grid grid-cols-7 gap-1.5">
+                  {days.map(({ ms, slots: free }) => (
+                    <button
+                      key={ms}
+                      type="button"
+                      aria-label={fullDay(ms)}
+                      aria-pressed={ms === day}
+                      disabled={loading || free.length === 0}
+                      onClick={() => pickDay(ms)}
+                      className={cn(CHOICE, "flex h-12 flex-col items-center justify-center")}
+                    >
+                      <span className="text-[10px] leading-none opacity-75">
+                        {weekday(ms)}
+                      </span>
+                      <span className="mt-1 text-sm leading-none font-medium tabular-nums">
+                        {new Date(ms).getDate()}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <p
-                aria-live="polite"
-                className={cn(
-                  "mt-3 min-h-14 font-mono text-[11px] leading-[1.6] tracking-[0.02em]",
-                  valid ? "text-muted-ink" : "text-primary"
-                )}
+              <div
+                role="group"
+                aria-label={t("Time")}
+                aria-busy={loading}
+                className="mt-4 min-h-[13.5rem]"
               >
-                {valid ? (
-                  <>
-                    {t("Your time")}: <span className="text-ink">{yours}</span>
-                    <br />
-                    {t("Lima time")}: <span className="text-ink">{mine}</span>
-                  </>
+                {loading ? (
+                  <div className="grid animate-pulse grid-cols-4 gap-1.5 pt-6 sm:grid-cols-5">
+                    {Array.from({ length: 15 }, (_, i) => (
+                      <span key={i} className="h-9 rounded-md bg-canvas-soft" />
+                    ))}
+                  </div>
+                ) : slots.length === 0 ? (
+                  <p className="pt-6 text-sm text-body">
+                    {t("No free times that day. Pick another one.")}
+                  </p>
                 ) : (
-                  t("Choose a day and time in the future.")
+                  DAY_PARTS.map(({ label, from, to }) => {
+                    const part = slots.filter((ms) => {
+                      const hour = new Date(ms).getHours()
+                      return hour >= from && hour < to
+                    })
+                    if (part.length === 0) return null
+                    return (
+                      <div key={label} className="mb-3">
+                        <div className="eyebrow text-muted-ink">{t(label)}</div>
+                        <div className="mt-1.5 grid grid-cols-4 gap-1.5 sm:grid-cols-5">
+                          {part.map((ms) => (
+                            <button
+                              key={ms}
+                              type="button"
+                              aria-pressed={ms === start}
+                              onClick={() => {
+                                setStart(ms)
+                                setNotice(null)
+                              }}
+                              className={cn(CHOICE, "h-9 text-[13px] tabular-nums")}
+                            >
+                              {clock(ms)}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )
+                  })
                 )}
-                {notice ? (
-                  <>
-                    <br />
-                    <span className="text-primary">{t(NOTICE_TEXT[notice])}</span>
-                  </>
-                ) : null}
-              </p>
-              <p className="mt-1 font-mono text-[11px] leading-[1.6] tracking-[0.02em] text-muted-ink">
-                {t("Hours")}: {STUDIO_HOURS.open}–{STUDIO_HOURS.close} ·{" "}
-                {t("Lima time")}
-              </p>
+              </div>
 
-              <Button
-                type="button"
-                disabled={!valid || busy}
-                onClick={() => void reserveTime()}
-                className="mt-5 h-11 w-full rounded-md bg-primary px-5 text-sm font-medium text-on-primary hover:bg-primary-active"
-              >
-                {busy ? t("Reserving…") : t("Reserve this time")}
-              </Button>
+              {/* Stays in view while the times scroll on short screens. */}
+              <div className="sticky -bottom-6 -mx-6 mt-1 -mb-6 border-t border-hairline-soft bg-surface-card px-6 pt-3 pb-6 sm:-bottom-7 sm:-mx-7 sm:-mb-7 sm:px-7 sm:pb-7">
+                <p
+                  aria-live="polite"
+                  className="min-h-9 font-mono text-[11px] leading-[1.6] tracking-[0.02em] text-muted-ink"
+                >
+                  {valid ? (
+                    <>
+                      {t("Your time")}: <span className="text-ink">{yours}</span>
+                      <br />
+                      {t("Lima time")}: <span className="text-ink">{mine}</span>
+                    </>
+                  ) : (
+                    t("Times are shown in your local time.")
+                  )}
+                  {notice ? (
+                    <>
+                      <br />
+                      <span className="text-primary">{t(NOTICE_TEXT[notice])}</span>
+                    </>
+                  ) : null}
+                </p>
+                <Button
+                  type="button"
+                  disabled={!valid || busy}
+                  onClick={() => void reserveTime()}
+                  className="mt-3 h-11 w-full rounded-md bg-primary px-5 text-sm font-medium text-on-primary hover:bg-primary-active"
+                >
+                  {busy
+                    ? t("Reserving…")
+                    : valid
+                      ? t("Reserve this time")
+                      : t("Choose a time")}
+                </Button>
+              </div>
             </>
           )}
         </Dialog.Content>

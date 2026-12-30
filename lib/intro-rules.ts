@@ -103,3 +103,31 @@ export function isBookable(
 ): boolean {
   return Number.isFinite(ms) && nearestBookable(ms, nowMs, taken) === ms
 }
+
+/** Spacing of the times offered to visitors. Coarser than SLOT_MINUTES, so a
+ *  day reads as a short list. */
+const OFFER = 30 * MINUTE
+
+/** Local midnight `offset` days after the day holding `ms` (device's clock). */
+export function startOfDay(ms: number, offset = 0): number {
+  const date = new Date(ms)
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate() + offset
+  ).getTime()
+}
+
+/** Free starts to offer within the device's calendar day starting at `dayMs`. */
+export function freeSlots(
+  dayMs: number,
+  nowMs: number,
+  taken: readonly number[] = []
+): number[] {
+  const end = startOfDay(dayMs, 1)
+  const free: number[] = []
+  for (let at = Math.ceil(dayMs / OFFER) * OFFER; at < end; at += OFFER) {
+    if (isBookable(at, nowMs, taken)) free.push(at)
+  }
+  return free
+}
