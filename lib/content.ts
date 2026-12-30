@@ -307,7 +307,7 @@ export const MEETING_BASE_URL = "https://meet.jit.si"
 export const STUDIO_TIMEZONE = "America/Lima"
 // Intro calls must start and end inside these hours, in STUDIO_TIMEZONE, from
 // Monday to Friday and never on a national holiday (lib/holidays-pe.ts).
-export const STUDIO_HOURS = { open: "09:30", close: "18:30" } as const
+export const STUDIO_HOURS = { open: "09:30", close: "19:00" } as const
 export const INTRO_MINUTES = 20
 
 // Private list of intro reservations; the page itself asks for the token.
