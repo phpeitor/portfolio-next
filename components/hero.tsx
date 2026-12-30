@@ -246,27 +246,15 @@ export function Hero({
           </motion.div>
         </div>
 
-        {/* Floating widget — bottom right, above the locator strip. The widget
-            self-collapses to a small pill via its own close button; anchored to
-            the corner so the pill ends up in the same spot. */}
+        {/* Floating widget, bottom right, above the availability + locator
+            strip. A small pill, so the headline and the scene read first;
+            clicking it opens the full card in place. */}
         <motion.div
           {...reveal(0.6)}
-          className="pointer-events-none absolute right-6 bottom-24 z-10 hidden items-end justify-end sm:right-10 lg:right-14 lg:flex"
+          className="pointer-events-none absolute inset-x-6 bottom-[7.5rem] z-20 flex items-end justify-end sm:inset-x-10 sm:bottom-24 lg:inset-x-14"
         >
           <div className="pointer-events-auto">
             <HeroWidget rankings={modelRankings} />
-          </div>
-        </motion.div>
-
-        {/* Same widget below lg: starts as the compact pill so it doesn't
-            cover the headline; tapping it opens the full card in place. Sits
-            above the stacked availability + locator strip. */}
-        <motion.div
-          {...reveal(0.6)}
-          className="pointer-events-none absolute inset-x-6 bottom-[7.5rem] z-20 flex items-end justify-end sm:inset-x-10 sm:bottom-24 lg:hidden"
-        >
-          <div className="pointer-events-auto">
-            <HeroWidget rankings={modelRankings} defaultCollapsed />
           </div>
         </motion.div>
 

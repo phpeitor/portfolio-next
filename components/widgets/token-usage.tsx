@@ -102,17 +102,21 @@ function formatUpdatedAt(value: string, language: Language): string {
 type Props = {
   className?: string
   rankings: ModelRankings | null
-  /** Start as the compact pill (used on small screens). */
-  defaultCollapsed?: boolean
 }
 
 export function TokenUsage({
   className,
   rankings,
-  defaultCollapsed = false,
 }: Props): React.ReactElement {
   const { language, t } = useLanguage()
-  const [collapsed, setCollapsed] = React.useState(defaultCollapsed)
+  // Starts as the compact pill; the card opens on request.
+  const [collapsed, setCollapsed] = React.useState(true)
+  // Pill and card replace each other: once used, hand the focus over.
+  const [used, setUsed] = React.useState(false)
+  const toggle = (next: boolean): void => {
+    setUsed(true)
+    setCollapsed(next)
+  }
   const [hovered, setHovered] = React.useState<number | null>(null)
   const prefersReducedMotion = useReducedMotion()
   const animate = !prefersReducedMotion
@@ -164,9 +168,10 @@ export function TokenUsage({
         <motion.button
           key="pill"
           type="button"
-          onClick={() => setCollapsed(false)}
+          onClick={() => toggle(false)}
+          autoFocus={used}
           aria-expanded={false}
-          aria-label="Show token usage details"
+          aria-label={t("Show token usage details")}
           {...fade}
           className={cn(
             "caption-uppercase inline-flex items-center gap-2 rounded-full border border-overlay-cream/15 bg-overlay-ink/55 px-3.5 py-2 text-overlay-cream/85 shadow-sm backdrop-blur-[10px] transition-colors hover:text-overlay-cream focus-visible:ring-2 focus-visible:ring-overlay-cream/45 focus-visible:outline-none",
@@ -216,8 +221,8 @@ export function TokenUsage({
           <div className="flex min-w-0 items-center justify-between gap-3 whitespace-nowrap">
             <button
               type="button"
-              onClick={() => setCollapsed(true)}
-              aria-label="Hide token usage details"
+              onClick={() => toggle(true)}
+              aria-label={t("Hide token usage details")}
               className="caption-uppercase inline-flex min-w-0 items-center gap-2 rounded-full text-overlay-cream/85 transition-colors hover:text-overlay-cream focus-visible:ring-2 focus-visible:ring-overlay-cream/45 focus-visible:outline-none"
             >
               <GaugeIcon
@@ -234,8 +239,9 @@ export function TokenUsage({
 
             <button
               type="button"
-              onClick={() => setCollapsed(true)}
-              aria-label="Hide token usage details"
+              onClick={() => toggle(true)}
+              autoFocus={used}
+              aria-label={t("Hide token usage details")}
               className="-mr-1 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-overlay-cream/55 transition-colors hover:bg-overlay-cream/10 hover:text-overlay-cream focus-visible:ring-2 focus-visible:ring-overlay-cream/45 focus-visible:outline-none"
             >
               <XIcon size={13} weight="bold" />
@@ -302,7 +308,7 @@ export function TokenUsage({
 
               <div
                 role="img"
-                aria-label="Share of usage by model"
+                aria-label={t("Share of usage by model")}
                 className="mt-3 flex h-[6px] gap-[2px]"
               >
                 {displayRows.map((row, index) => (
