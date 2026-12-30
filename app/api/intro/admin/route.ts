@@ -2,7 +2,7 @@
 // token (INTRO_ADMIN_TOKEN) as "Authorization: Bearer <token>". Without the
 // variable set, the endpoint is closed to everyone.
 //
-//   GET   /api/intro/admin  → { bookings: IntroBooking[] }
+//   GET   /api/intro/admin  → { bookings: IntroBooking[], visits: SiteStats | null }
 //   PATCH /api/intro/admin  { id, action, start? }
 //         action: confirm | cancel | reopen | reschedule (needs start, ISO)
 //         200 { booking } · 409 { reason, suggestion? } · 404
@@ -12,6 +12,7 @@ import { createHash, timingSafeEqual } from "node:crypto"
 import { NextResponse } from "next/server"
 
 import { adminUpdate, listAll, type AdminChange } from "@/lib/intro-store"
+import { readStats } from "@/lib/site-stats"
 
 export const dynamic = "force-dynamic"
 
@@ -60,7 +61,12 @@ export async function GET(request: Request): Promise<NextResponse> {
   const denied = guard(request)
   if (denied) return denied
   try {
-    return json({ bookings: await listAll() })
+    const [bookings, visits] = await Promise.all([
+      listAll(),
+      // The reservations matter more: show them even if the counter fails.
+      readStats().catch(() => null),
+    ])
+    return json({ bookings, visits })
   } catch {
     return json({ error: "unavailable" }, 500)
   }

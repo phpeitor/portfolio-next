@@ -8,6 +8,7 @@ import { MobileBookBar } from "@/components/mobile-book-bar"
 import { PracticeStrip } from "@/components/practice-strip"
 import { SelectedWork } from "@/components/selected-work"
 import { Stack } from "@/components/stack"
+import { TrackVisit } from "@/components/track-visit"
 import { LiveLocator } from "@/components/widgets/live-locator"
 import { getLocation } from "@/lib/location"
 import { getWeather } from "@/lib/weather"
@@ -44,6 +45,7 @@ export async function HomePage(): Promise<React.ReactElement> {
       <Stack />
       <Contact />
       <MobileBookBar />
+      <TrackVisit />
     </main>
   )
 }
