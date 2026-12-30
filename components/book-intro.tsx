@@ -4,6 +4,7 @@ import * as React from "react"
 import { Dialog } from "radix-ui"
 import {
   ArrowUpRightIcon,
+  CalendarPlusIcon,
   CaretLeftIcon,
   CaretRightIcon,
   CheckIcon,
@@ -20,6 +21,8 @@ import {
   WHATSAPP_URL,
 } from "@/lib/content"
 import { INTL_LOCALES } from "@/lib/i18n"
+import { googleCalendarHref, icsHref } from "@/lib/intro-calendar"
+import { CONTACT_MAX, parseContact } from "@/lib/intro-contact"
 import { freeSlots, isBookable, startOfDay } from "@/lib/intro-rules"
 import { cn } from "@/lib/utils"
 
@@ -28,12 +31,12 @@ import { cn } from "@/lib/utils"
  *
  * Two steps in one dialog:
  *
- *   1. The visitor picks a day, then one of its free times, and reserves it.
+ *   1. The visitor leaves a WhatsApp number or email, picks a day, then one of its free times, and reserves it.
  *      The server
  *      (app/api/intro) checks the rules again, refuses a time someone else
  *      already holds, stores the reservation and creates the meeting room.
- *   2. With the time reserved, the dialog shows the meeting link and a button
- *      that opens WhatsApp with a ready-made message to the developer.
+ *   2. With the time reserved, the dialog shows the meeting link, ways to add
+ *      the call to a calendar, and a button that opens WhatsApp with a ready-made message to the developer.
  *
  * Only free times are offered (lib/intro-rules.ts): far enough ahead, on a
  * working day, with the whole call inside the studio's hours, and clear of the times already
@@ -47,6 +50,9 @@ const FIELD =
 // No transition: the choice has to show the instant it is made.
 const CHOICE =
   "rounded-md border border-hairline-strong bg-canvas text-ink outline-none hover:border-ink focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20 disabled:pointer-events-none disabled:border-transparent disabled:bg-transparent disabled:text-muted-soft aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-canvas"
+
+const CALENDAR_LINK =
+  "flex h-10 items-center justify-center gap-1.5 rounded-md border border-hairline-strong px-3 text-[13px] text-ink transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-primary"
 
 const PAGER =
   "flex size-8 items-center justify-center rounded-md text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-30"
@@ -96,6 +102,11 @@ export function BookIntro({
   const { t, language } = useLanguage()
   const [open, setOpen] = React.useState(false)
   const [name, setName] = React.useState("")
+  const [contact, setContact] = React.useState("")
+  // Set when trying to reserve with a contact that can't be used.
+  const [contactError, setContactError] = React.useState(false)
+  const contactRef = React.useRef<HTMLInputElement>(null)
+  const contactHintId = React.useId()
   // Local midnight of the chosen day, and the chosen start (ms).
   const [day, setDay] = React.useState(0)
   const [start, setStart] = React.useState<number | null>(null)
@@ -135,6 +146,7 @@ export function BookIntro({
       setNowMs(now)
       setNotice(null)
       setReserved(null)
+      setContactError(false)
       setCopied(false)
       setLoading(true)
       showDay(start ?? now, now)
@@ -236,6 +248,11 @@ export function BookIntro({
 
   const reserveTime = async (): Promise<void> => {
     if (busy || !valid || start === null) return
+    if (!parseContact(contact)) {
+      setContactError(true)
+      contactRef.current?.focus()
+      return
+    }
     setBusy(true)
     setNotice(null)
     try {
@@ -245,6 +262,7 @@ export function BookIntro({
         body: JSON.stringify({
           start: new Date(start).toISOString(),
           name: name.trim(),
+          contact: contact.trim(),
         }),
       })
       if (response.status === 201) {
@@ -368,6 +386,30 @@ export function BookIntro({
                 </div>
               </div>
 
+              <div
+                role="group"
+                aria-label={t("Add to calendar")}
+                className="mt-4 grid grid-cols-2 gap-2"
+              >
+                <a
+                  href={googleCalendarHref(reserved.start, reserved.room)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={CALENDAR_LINK}
+                >
+                  <CalendarPlusIcon size={15} aria-hidden />
+                  Google Calendar
+                </a>
+                <a
+                  href={icsHref(reserved.start, reserved.room)}
+                  download="intro.ics"
+                  className={CALENDAR_LINK}
+                >
+                  <CalendarPlusIcon size={15} aria-hidden />
+                  Outlook / Apple
+                </a>
+              </div>
+
               <Button
                 asChild
                 className="mt-5 h-11 w-full rounded-md bg-primary px-5 text-sm font-medium text-on-primary hover:bg-primary-active"
@@ -394,6 +436,42 @@ export function BookIntro({
                   placeholder={t("Your name")}
                   className={FIELD}
                 />
+              </label>
+
+              <label className="mt-4 flex flex-col gap-1.5">
+                <span className="eyebrow text-muted-ink">
+                  {t("WhatsApp or email")}
+                </span>
+                <input
+                  ref={contactRef}
+                  type="text"
+                  required
+                  value={contact}
+                  onChange={(event) => {
+                    setContact(event.target.value)
+                    setContactError(false)
+                  }}
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={CONTACT_MAX}
+                  placeholder={t("+51 999 999 999 or you@email.com")}
+                  aria-invalid={contactError}
+                  aria-describedby={contactHintId}
+                  className={cn(FIELD, "aria-invalid:border-primary")}
+                />
+                <span
+                  id={contactHintId}
+                  aria-live="polite"
+                  className={cn(
+                    "text-[12px] leading-[1.5]",
+                    contactError ? "text-primary-active" : "text-muted-ink"
+                  )}
+                >
+                  {contactError
+                    ? t("Enter an email, or a number with its country code.")
+                    : t("Only used to coordinate this call.")}
+                </span>
               </label>
 
               <div role="group" aria-label={t("Day")} className="mt-4">

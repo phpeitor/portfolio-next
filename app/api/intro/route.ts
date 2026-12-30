@@ -1,14 +1,15 @@
 // Intro reservations.
 //
 //   GET  /api/intro  → { taken: string[] }   starts already reserved (ISO)
-//   POST /api/intro  { start, name }         reserve a start
+//   POST /api/intro  { start, name, contact } reserve a start
 //        201 { start, room }
 //        409 { reason: "taken" | "invalid", suggestion, taken }
 //        400 bad request · 429 too many requests
 //
-// The response never includes other visitors' names: only times.
+// The response never includes other visitors' data: only times.
 import { NextResponse } from "next/server"
 
+import { parseContact } from "@/lib/intro-contact"
 import { reserve, takenStarts } from "@/lib/intro-store"
 
 export const dynamic = "force-dynamic"
@@ -54,9 +55,18 @@ export async function POST(request: Request): Promise<NextResponse> {
   } catch {
     return NextResponse.json({ error: "bad-request" }, { status: 400, headers: NO_STORE })
   }
-  const { start, name } = (body ?? {}) as { start?: unknown; name?: unknown }
+  const { start, name, contact } = (body ?? {}) as {
+    start?: unknown
+    name?: unknown
+    contact?: unknown
+  }
   const startMs = typeof start === "string" ? Date.parse(start) : NaN
-  if (!Number.isFinite(startMs) || (name !== undefined && typeof name !== "string")) {
+  const cleanContact = typeof contact === "string" ? parseContact(contact) : null
+  if (
+    !Number.isFinite(startMs) ||
+    (name !== undefined && typeof name !== "string") ||
+    !cleanContact
+  ) {
     return NextResponse.json({ error: "bad-request" }, { status: 400, headers: NO_STORE })
   }
   // Plain text only, bounded.
@@ -74,7 +84,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   try {
-    const result = await reserve(startMs, cleanName, nowMs)
+    const result = await reserve(startMs, cleanName, cleanContact, nowMs)
     if (!result.ok) {
       return NextResponse.json(
         {
