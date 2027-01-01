@@ -24,6 +24,8 @@ export const metadata: Metadata = {
   icons: {
     icon: "/assets/favico.svg",
   },
+  // Google Search Console ownership: removing it can revoke the verification.
+  verification: { google: "yv64E5NlmB8QU7pVmRK56KQzZ7pmawVsdCjZFjStXPo" },
 }
 
 export const viewport: Viewport = {
